@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TFM - Sistema de Aprendizaje Adaptativo</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            /* Fondo más profesional y menos "Green Dream" */
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            padding: 1rem 0;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #334756; /* Un azul corporativo/educativo */
+        }
+
+        .logo i {
+            margin-right: 0.5rem;
+            color: #667eea; /* Color primario */
+        }
+
+        /* Hero Section - Única sección de contenido */
+        .hero {
+            padding-top: 140px; /* Más espacio para el header fijo */
+            padding-bottom: 6rem;
+            text-align: center;
+            color: #212529;
+            min-height: 60vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hero-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .hero h1 {
+            font-size: 3.2rem;
+            color: #764ba2; /* Color de acento */
+            margin-bottom: 1rem;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            margin-bottom: 2.5rem;
+            color: #495057;
+        }
+
+        .cta-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .cta-container h2 {
+            font-size: 1.5rem;
+            color: #334756;
+            margin-bottom: 0.5rem;
+        }
+
+        .cta-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            justify-content: center;
+        }
+
+        .cta-button {
+            display: inline-block;
+            color: white;
+            padding: 1rem 2.5rem;
+            text-decoration: none;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        #btn_modo_adaptativo {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        #btn_modo_estatico {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            box-shadow: 0 4px 20px rgba(255, 152, 0, 0.3);
+        }
+
+        .cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 25px rgba(0,0,0,0.2);
+        }
+
+        /* Chat Widget */
+        #chat-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 370px; /* Un poco más ancho */
+            height: 550px; /* Un poco más alto */
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            display: none;
+            flex-direction: column;
+            z-index: 2000;
+            overflow: hidden;
+            border: 3px solid #667eea;
+        }
+
+        #chat-container.open {
+            display: flex;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Botón de abrir chat (ahora se oculta si el chat está abierto) */
+        #chat-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s;
+            z-index: 2001;
+            display: flex; /* Mostrar por defecto */
+            align-items: center;
+            justify-content: center;
+        }
+
+        #chat-toggle:hover {
+            transform: scale(1.1);
+        }
+        
+        #chat-toggle.hidden {
+            display: none; /* Ocultar cuando el chat esté abierto */
+        }
+
+
+        #chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        #chat-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: background 0.3s;
+        }
+
+        #chat-close:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        #chat-messages {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin: 1rem 0;
+            padding: 0.8rem 1rem;
+            border-radius: 18px;
+            max-width: 90%;
+            animation: fadeIn 0.3s ease-in;
+            line-height: 1.5;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+
+        .bot-message {
+            background: white;
+            border: 1px solid #e9ecef;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-bottom-left-radius: 5px;
+        }
+
+        .bot-message::before {
+            content: "🤖";
+            margin-right: 0.5rem;
+        }
+        
+        /* NUEVO ESTILO (UI) PARA EL REFUERZO */
+        .refuerzo-card {
+            background: #fff;
+            border: 2px solid #667eea;
+            border-radius: 15px;
+            padding: 1rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin: 1rem 0;
+            animation: fadeIn 0.3s ease-in;
+        }
+        .refuerzo-card .refuerzo-img {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+        .refuerzo-card p {
+            font-style: italic;
+            color: #333;
+        }
+        .refuerzo-card p::before {
+            content: "💡 Refuerzo:";
+            font-style: normal;
+            font-weight: bold;
+            color: #764ba2;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        
+        .system-message {
+            text-align: center;
+            font-style: italic;
+            color: #667;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+        }
+
+        #chat-input-container {
+            padding: 1rem;
+            border-top: 1px solid #e9ecef;
+            background: white;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        #chat-input {
+            flex: 1;
+            padding: 0.8rem 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            outline: none;
+            font-size: 0.9rem;
+            transition: border-color 0.3s;
+        }
+
+        #chat-input:focus {
+            border-color: #667eea;
+        }
+
+        #send-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            font-size: 1.1rem;
+        }
+
+        #send-button:hover:not(:disabled) {
+            background: #764ba2;
+            transform: scale(1.1);
+        }
+
+        #send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            color: #666;
+            font-style: italic;
+            padding: 0 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 0.2rem;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        /* Footer */
+        .footer {
+            background: #334756;
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            #chat-container {
+                width: 100vw;
+                height: 100vh;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                border-radius: 0;
+                border: none;
+            }
+            .hero {
+                padding-top: 100px;
+            }
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-brain"></i>
+                TFM Historia del Perú
+            </div>
+            </div>
+    </header>
+
+    <section class="hero" id="inicio">
+        <div class="hero-content">
+            <h1>Sistema de Aprendizaje Adaptativo</h1>
+            <p>Prototipo TFM para la enseñanza de la Historia del Perú. El Agente Tutor se adapta a tu ritmo de aprendizaje.</p>
+            
+            <div class="cta-container">
+                <h2><i class="fas fa-book-open"></i> Iniciar Sesión de Prueba</h2>
+                <p style="margin-bottom: 1.5rem; color: #495057;">Selecciona un modo para comenzar tu sesión con el tutor de Historia.</p>
+                <div class="cta-buttons">
+                    <button id="btn_modo_adaptativo" class="cta-button">
+                        <i class="fas fa-user-graduate"></i> Modo Adaptativo (IA)
+                    </button>
+                    <button id="btn_modo_estatico" class="cta-button">
+                        <i class="fas fa-list-ol"></i> Modo Estático (Control)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer" id="contacto">
+        <p>&copy; 2025 TFM - Gianmarco Holgado Murga.</p>
+        <p>Máster en Inteligencia Artificial - UNIR</p>
+    </footer>
+
+    <button id="chat-toggle" title="Abrir Tutor">
+        <i class="fas fa-comments"></i>
+    </button>
+
+    <div id="chat-container">
+        <div id="chat-header">
+            <div>
+                <i class="fas fa-robot"></i> Tutor de Historia
+            </div>
+            <button id="chat-close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div id="chat-messages">
+            </div>
+        <div class="typing-indicator" id="typing-indicator">
+            <span>El tutor está escribiendo...</span>
+            <div class="typing-dots">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+        <div id="chat-input-container">
+            <input type="text" id="chat-input" placeholder="Escribe tu respuesta..." maxlength="500">
+            <button id="send-button">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+    // 🚀 JavaScript para el Chat Widget
+    const API_URL = 'http://localhost:5001/api/chat';
+    const HEALTH_URL = 'http://localhost:5001/api/health';
+        
+    // Elementos del DOM
+    const chatToggle = document.getElementById('chat-toggle');
+    const chatContainer = document.getElementById('chat-container');
+    const chatClose = document.getElementById('chat-close');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatInput = document.getElementById('chat-input');
+    const sendButton = document.getElementById('send-button');
+    const typingIndicator = document.getElementById('typing-indicator');
+    const btnAdapt = document.getElementById('btn_modo_adaptativo');
+    const btnEst = document.getElementById('btn_modo_estatico');
+
+    // Estado del chat y sesión
+    let chatOpen = false;
+    let isProcessing = false;
+    let modo_seleccionado = null;
+    const user_id = 'alumno_piloto_1'; // ID de usuario fijo para el prototipo
+
+    // === FUNCIONES DEL CHAT ===
+
+    function openChat() {
+        chatOpen = true;
+        chatContainer.classList.add('open');
+        chatToggle.classList.add('hidden'); // Oculta el botón de abrir
+        chatInput.focus();
+    }
+
+    function closeChat() {
+        chatOpen = false;
+        chatContainer.classList.remove('open');
+        chatToggle.classList.remove('hidden'); // Muestra el botón de abrir
+    }
+
+    // Función para agregar mensaje al chat
+    function addMessage(data, isUser = false) {
+        let messageHtml = '';
+
+        if (isUser) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message user-message';
+            messageDiv.textContent = data;
+            chatMessages.appendChild(messageDiv);
+        } else {
+            // Lógica para mensajes del Bot (Pregunta, Refuerzo, Sistema)
+            switch(data.tipo) {
+                case 'pregunta':
+                    messageHtml = `<div class="message bot-message">${data.texto.replace(/\n/g, '<br>')}</div>`;
+                    break;
+                
+                case 'refuerzo':
+                    // NUEVO BLOQUE DE REFUERZO (UI)
+                    messageHtml = `
+                        <div class="refuerzo-card">
+                            <p>${data.texto.replace(/\n/g, '<br>')}</p>
+                            ${data.url_imagen ? `<img src="${data.url_imagen}" alt="Refuerzo Visual" class="refuerzo-img">` : ''}
+                        </div>`;
+                    break;
+                
+                case 'sistema':
+                    messageHtml = `<div class="system-message">${data.texto}</div>`;
+                    break;
+
+                default:
+                    messageHtml = `<div class="message bot-message">Error: ${data.texto || 'Respuesta desconocida'}</div>`;
+            }
+            chatMessages.innerHTML += messageHtml;
+        }
+        
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // Función para mostrar/ocultar indicador de escritura
+    function showTyping(show = true) {
+        typingIndicator.style.display = show ? 'flex' : 'none';
+        if (show) {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+    }
+
+    // Función para gestionar el estado de los controles
+    function setProcessing(processing = true) {
+        isProcessing = processing;
+        chatInput.disabled = processing;
+        sendButton.disabled = processing;
+        sendButton.innerHTML = processing ? '<i class="fas fa-spinner fa-spin"></i>' : '<i class="fas fa-paper-plane"></i>';
+        if (!processing) {
+            chatInput.focus();
+        }
+    }
+
+    // Función para enviar respuesta del alumno al servidor
+    async function sendMessage() {
+        const message = chatInput.value.trim();
+        if (!message || isProcessing || !modo_seleccionado) {
+            if(!modo_seleccionado) {
+                addMessage({tipo: 'sistema', texto: 'Por favor, selecciona un modo (Adaptativo o Estático) en la página principal para comenzar.'});
+            }
+            return;
+        }
+
+        // Mostrar mensaje del usuario
+        addMessage(message, true);
+        chatInput.value = '';
+        setProcessing(true);
+        showTyping(true);
+
+        try {
+            const payload = {
+                user_id: user_id,
+                respuesta_alumno: message,
+                modo_inicio: null // Ya no se usa 'modo_inicio' después del primer mensaje
+            };
+
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`Error HTTP ${response.status} de la API`);
+            }
+
+            const data = await response.json();
+            showTyping(false);
+            addMessage(data); // data debe ser {tipo, texto, url_imagen?}
+
+        } catch (error) {
+            console.error('Error enviando mensaje:', error);
+            showTyping(false);
+            addMessage({tipo: 'sistema', texto: `Error de conexión con la API: ${error.message}`});
+        }
+
+        setProcessing(false);
+    }
+    
+    // Función para INICIAR la sesión
+    async function startSession(modo) {
+        if (isProcessing) return; // Evitar clics múltiples
+
+        modo_seleccionado = modo;
+        
+        // Limpiar el chat anterior y abrirlo
+        chatMessages.innerHTML = '';
+        addMessage({tipo: 'sistema', texto: `Iniciando sesión en ${modo === 'adaptativo' ? 'Modo Adaptativo' : 'Modo Estático'}...`});
+        openChat();
+        
+        setProcessing(true);
+        showTyping(true);
+
+        try {
+            const payload = {
+                user_id: user_id,
+                respuesta_alumno: null, // Es el primer mensaje
+                modo_inicio: modo_seleccionado // Indica a la API que inicie este modo
+            };
+            
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error(`Error HTTP ${response.status}`);
+            
+            const data = await response.json();
+            showTyping(false);
+            addMessage(data); // Mostrar la primera pregunta
+
+        } catch (error) {
+            console.error(`Error iniciando modo ${modo}:`, error);
+            showTyping(false);
+            addMessage({tipo: 'sistema', texto: `Error al iniciar la sesión. Revisa la consola.`});
+        }
+        
+        setProcessing(false);
+    }
+
+
+    // === EVENT LISTENERS ===
+
+    // Botones de Modo (UX mejorado)
+    btnAdapt.addEventListener('click', () => startSession('adaptativo'));
+    btnEst.addEventListener('click', () => startSession('estatico'));
+
+    // Controles del Chat
+    chatToggle.addEventListener('click', openChat);
+    chatClose.addEventListener('click', closeChat);
+    sendButton.addEventListener('click', sendMessage);
+    
+    chatInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    // Verificar estado de la API al cargar
+    window.addEventListener('load', async () => {
+        try {
+            const response = await fetch(HEALTH_URL);
+            const data = await response.json();
+            if (data.status === 'healthy' && data.assistant_initialized) {
+                console.log('✅ API y asistente funcionando correctamente');
+            } else {
+                console.warn('⚠️ API disponible pero asistente no inicializado');
+            }
+        } catch (error) {
+            console.error('❌ API no disponible. Ejecuta `python -m src.api_chat` para que el TFM funcione.');
+            // Opcional: mostrar un error al usuario
+        }
+    });
+
+    console.log('TFM Prototipo Front-end Cargado.');
+    </script>
+</body>
+</html>

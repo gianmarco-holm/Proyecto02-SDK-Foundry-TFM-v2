@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TFM - Sistema de Aprendizaje Adaptativo</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-graduation-cap"></i>
+                TFM - Historia del Perú
+            </div>
+            <div class="nav-actions">
+                <button id="theme-toggle">
+                    <i class="fas fa-moon"></i>
+                    <span>Modo Oscuro</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h2><i class="fas fa-sliders-h"></i> Configuración</h2>
+            
+            <div class="mode-buttons">
+                <button class="mode-btn adaptativo" id="btn-modo-adaptativo">
+                    <i class="fas fa-brain"></i>
+                    Modo Adaptativo
+                </button>
+                <button class="mode-btn estatico" id="btn-modo-estatico">
+                    <i class="fas fa-list-ol"></i>
+                    Modo Estático
+                </button>
+            </div>
+
+            <div class="info-panel">
+                <h3>📊 Estadísticas</h3>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-preguntas">0</div>
+                        <div class="stat-label">Preguntas</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-aciertos">0</div>
+                        <div class="stat-label">Aciertos</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-dificultad">5</div>
+                        <div class="stat-label">Dificultad</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-errores">0</div>
+                        <div class="stat-label">Errores</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-panel" style="margin-top: 1rem;">
+                <h3>ℹ️ Información</h3>
+                <p><strong>Modo Adaptativo:</strong> El sistema ajusta la dificultad según tu desempeño. Si aciertas, sube; si fallas, baja.</p>
+                <p style="margin-top: 0.5rem;"><strong>Modo Estático:</strong> Preguntas en orden fijo sin ajuste de dificultad.</p>
+            </div>
+        </aside>
+
+        <!-- Chat Area -->
+        <main class="chat-area">
+            <div class="chat-header">
+                <h2>
+                    <i class="fas fa-comments"></i>
+                    Tutor de Historia del Perú
+                </h2>
+                <div class="status-indicator" title="Conectado"></div>
+            </div>
+
+            <div class="chat-messages" id="chat-messages">
+                <div class="message bot">
+                    ¡Hola! 👋 Soy tu Tutor de Historia del Perú.
+                    <br><br>
+                    Para comenzar, selecciona un modo de aprendizaje en el panel izquierdo:
+                    <br>
+                    • <strong>Modo Adaptativo:</strong> Se ajusta a tu nivel
+                    <br>
+                    • <strong>Modo Estático:</strong> Preguntas en orden fijo
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="typing-indicator">
+                <span>El tutor está escribiendo</span>
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <input 
+                    type="text" 
+                    id="chat-input" 
+                    placeholder="Escribe tu respuesta aquí..." 
+                    maxlength="500"
+                    disabled
+                >
+                <button id="send-button" disabled>
+                    <i class="fas fa-paper-plane"></i>
+                    Enviar
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

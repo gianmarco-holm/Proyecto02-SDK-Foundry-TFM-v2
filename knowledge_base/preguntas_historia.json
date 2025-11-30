@@ -1,0 +1,37 @@
+[
+  {
+    "id": "p1",
+    "tema": "Incas",
+    "pregunta": "¿Cuál era la capital del Imperio Inca?",
+    "respuesta_correcta": "Cusco",
+    "dificultad": 3
+  },
+  {
+    "id": "p2",
+    "tema": "Incas",
+    "pregunta": "¿Qué cultivo era fundamental en la economía inca?",
+    "respuesta_correcta": "Maíz",
+    "dificultad": 2
+  },
+  {
+    "id": "p3",
+    "tema": "Incas",
+    "pregunta": "¿Cómo se llamaba la red de caminos que unía el imperio?",
+    "respuesta_correcta": "Qhapaq Ñan",
+    "dificultad": 5
+  },
+  {
+    "id": "p4",
+    "tema": "Independencia",
+    "pregunta": "¿En qué año proclamó su independencia José de San Martín?",
+    "respuesta_correcta": "1821",
+    "dificultad": 4
+  },
+  {
+    "id": "p5",
+    "tema": "Independencia",
+    "pregunta": "¿Cuál fue una causa importante de la independencia en el Perú?",
+    "respuesta_correcta": "Influencia de las ideas ilustradas",
+    "dificultad": 6
+  }
+]

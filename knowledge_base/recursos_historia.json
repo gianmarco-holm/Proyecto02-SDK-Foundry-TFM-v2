@@ -1,0 +1,14 @@
+[
+  {
+    "id": "r1",
+    "tema": "Incas",
+    "texto_simplificado": "Los incas vivían en el Cusco y cultivaban principalmente maíz y papas. Tenían caminos llamados Qhapaq Ñan.",
+    "url_imagen": "https://example.com/images/incas.jpg"
+  },
+  {
+    "id": "r2",
+    "tema": "Independencia",
+    "texto_simplificado": "La independencia del Perú se proclamó en 1821 por José de San Martín. Fue influenciada por ideas de libertad y reformas.",
+    "url_imagen": "https://example.com/images/independencia.jpg"
+  }
+]
