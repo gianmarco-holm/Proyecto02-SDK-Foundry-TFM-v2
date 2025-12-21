@@ -1,266 +1,221 @@
-# 🌱 Green Dream RAG Assistant
+# 🎓 TFM - Sistema de Aprendizaje Adaptativo Inclusivo para Historia del Perú
 
-Sistema de asistente virtual inteligente para **Green Dream ONG**, una organización dedicada al desarrollo sostenible para jóvenes. Utiliza tecnología RAG (Retrieval-Augmented Generation) con Azure AI Foundry para proporcionar recomendaciones personalizadas sobre cursos, artículos y recursos de sostenibilidad.
-
-## 🎯 Características Principales
-
-- **🤖 Asistente IA Especializado**: Conocimiento específico de Green Dream ONG
-- **📚 Base de Conocimiento RAG**: Búsqueda inteligente en cursos, artículos y revistas
-- **🌐 Interfaz Web Moderna**: Página web responsive con chat integrado
-- **⚡ API REST**: Endpoints listos para integración
-- **🔗 Azure AI Foundry**: Powered by GPT-4o
-
-## 🏗️ Arquitectura del Proyecto
-
-```
-green-dream-assistant/
-├── 📁 src/                     # Código fuente
-│   ├── api_chat.py            # API de chat principal (puerto 5001)
-│   ├── api_complete.py        # API completa con RAG (puerto 5000)
-│   ├── assistant_rag.py       # Asistente con RAG
-│   ├── assistant.py           # Asistente base
-│   ├── chat_client.py         # Cliente Azure AI Foundry
-│   ├── rag_system.py          # Sistema de búsqueda RAG
-│   └── web_server.py          # Servidor HTTP (puerto 8080)
-├── 📁 knowledge_base/         # Base de conocimiento
-│   ├── articulos.json         # Artículos de sostenibilidad
-│   ├── cursos.json           # Cursos disponibles
-│   └── revistas.json         # Revistas especializadas
-├── 📁 config/                 # Configuración
-│   └── .env                  # Variables de entorno
-├── 📁 docs/                   # Documentación
-├── 🌐 website.html           # Página web principal
-├── 📋 main.ipynb             # Notebook de desarrollo
-├── 📦 requirements.txt       # Dependencias Python
-└── 📖 README.md             # Este archivo
-```
-
-## 🚀 Instalación y Configuración
-
-### 1. **Prerrequisitos**
-- Python 3.8 o superior
-- Cuenta de Azure con acceso a Azure AI Foundry
-- Git (opcional)
-
-### 2. **Clonar el Repositorio**
-```bash
-git clone <tu-repositorio>
-cd green-dream-assistant
-```
-
-### 3. **Crear Entorno Virtual**
-```bash
-# Windows
-python -m venv .venv
-.venv\Scripts\activate
-
-# Linux/Mac
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### 4. **Instalar Dependencias**
-```bash
-pip install -r requirements.txt
-```
-
-### 5. **Configurar Azure AI Foundry**
-
-1. **Crear recursos en Azure Portal:**
-   - Azure AI Foundry Project
-   - Obtener API Key y Endpoint
-
-2. **Configurar variables de entorno:**
-   ```bash
-   # Editar config/.env
-   AZURE_AI_ENDPOINT="https://tu-proyecto.services.ai.azure.com/models"
-   AZURE_AI_KEY="tu-api-key-aqui"
-   ```
-
-## 🎮 Uso del Sistema
-
-### **Opción 1: Aplicación Web Completa (Recomendado)**
-
-1. **Iniciar el servidor web:**
-   ```bash
-   python src/web_server.py
-   ```
-
-2. **Iniciar la API de chat:**
-   ```bash
-   python src/api_chat.py
-   ```
-
-3. **Abrir en navegador:**
-   ```
-   http://localhost:8080/website.html
-   ```
-
-### **Opción 2: Solo API**
-
-```bash
-# API simple (recomendada)
-python src/api_chat.py
-
-# API con RAG completo
-python src/api_complete.py
-```
-
-### **Opción 3: Jupyter Notebook**
-
-```bash
-jupyter notebook main.ipynb
-```
-
-## 🔌 API Endpoints
-
-### **Chat Principal**
-```http
-POST http://localhost:5001/api/chat
-Content-Type: application/json
-
-{
-  "message": "¿Qué cursos me recomendarías para aprender sobre energías renovables?"
-}
-```
-
-**Respuesta:**
-```json
-{
-  "success": true,
-  "response": "Te recomiendo estos cursos de Green Dream...",
-  "source": "Green Dream Simple API"
-}
-```
-
-### **Health Check**
-```http
-GET http://localhost:5001/api/health
-```
-
-## 💡 Ejemplos de Uso
-
-### **Consultas de Ejemplo:**
-- "Hola, soy estudiante universitario. ¿Qué cursos tienes?"
-- "Me interesa aprender sobre sostenibilidad ambiental"
-- "¿Qué recomiendas para energías renovables?"
-- "Cuéntame sobre los programas de Green Dream"
-- "Quiero artículos sobre cambio climático"
-
-### **Uso Programático:**
-```python
-import requests
-
-# Enviar mensaje al asistente
-response = requests.post(
-    "http://localhost:5001/api/chat",
-    json={"message": "¿Qué cursos ofrecen?"}
-)
-
-data = response.json()
-print(data["response"])
-```
-
-## 🛠️ Desarrollo y Personalización
-
-### **Agregar Contenido a la Base de Conocimiento:**
-
-1. **Editar archivos JSON en `knowledge_base/`:**
-   ```json
-   // knowledge_base/cursos.json
-   {
-     "titulo": "Nuevo Curso de Sostenibilidad",
-     "categoria": "Ambiental",
-     "precio": "$150",
-     "duracion": "6 semanas",
-     // ... más campos
-   }
-   ```
-
-2. **Reiniciar la API para cargar el nuevo contenido**
-
-### **Personalizar el Asistente:**
-
-Editar `src/assistant_rag.py`:
-```python
-self.system_prompt = """Tu nuevo prompt personalizado..."""
-```
-
-### **Modificar la Interfaz Web:**
-
-Editar `website.html` para cambiar:
-- Colores y estilos
-- Contenido de la página
-- Comportamiento del chat
-
-## 🔧 Troubleshooting
-
-### **Problemas Comunes:**
-
-1. **Error de conexión a Azure:**
-   - Verificar `config/.env`
-   - Comprobar conectividad a internet
-   - Validar API Key y Endpoint
-
-2. **Puerto ocupado:**
-   - Cambiar puerto en el código
-   - Matar procesos: `taskkill /F /IM python.exe` (Windows)
-
-3. **Módulos no encontrados:**
-   - Activar entorno virtual
-   - Reinstalar dependencias: `pip install -r requirements.txt`
-
-4. **Chat no responde:**
-   - Verificar que ambos servidores estén corriendo
-   - Revisar console del navegador (F12)
-   - Comprobar endpoint en `website.html`
-
-### **Logs y Debugging:**
-
-```bash
-# Ver logs detallados
-python src/api_chat.py --debug
-
-# Verificar estado de la API
-curl http://localhost:5001/api/health
-```
-
-## 📈 Roadmap y Mejoras Futuras
-
-- [ ] **Autenticación de usuarios**
-- [ ] **Base de datos vectorial (Pinecone/Chroma)**
-- [ ] **Búsqueda semántica avanzada**
-- [ ] **Análisis de sentimientos**
-- [ ] **Integración con calendarios**
-- [ ] **Notificaciones push**
-- [ ] **Dashboard de administración**
-- [ ] **API de estadísticas**
-
-## 🤝 Contribuir
-
-1. Fork del proyecto
-2. Crear feature branch (`git checkout -b feature/nueva-funcionalidad`)
-3. Commit cambios (`git commit -am 'Agregar nueva funcionalidad'`)
-4. Push a la branch (`git push origin feature/nueva-funcionalidad`)
-5. Crear Pull Request
-
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT. Ver `LICENSE` para más detalles.
-
-## 👥 Equipo
-
-- **Desarrollado para**: Green Dream ONG
-- **Tecnología**: Azure AI Foundry + Flask + HTML/CSS/JS
-- **Modelo IA**: GPT-4o
-
-## 📞 Soporte
-
-Para problemas técnicos o consultas:
-- 📧 **Email**: soporte@greendream.org
-- 🐛 **Issues**: [GitHub Issues](https://github.com/tu-repo/issues)
-- 📖 **Documentación**: Ver carpeta `docs/`
+**Trabajo Final de Máster en Inteligencia Artificial**  
+*Colegio Karol Wojtyla - Educación Primaria Inclusiva*
 
 ---
 
-**🌱 Green Dream ONG - Construyendo un futuro sostenible con tecnología innovadora**
+## 📋 Descripción del Proyecto
+
+Sistema educativo innovador que integra **Inteligencia Artificial** (Azure AI Foundry) para crear experiencias de aprendizaje **personalizadas** y **pedagógicamente fundamentadas**.
+
+### Modos de Evaluación
+- **📘 Tradicional**: Examen de control con 5 preguntas fijas
+- **🤖 Adaptativo**: Sistema inteligente con andamiaje pedagógico y feedback personalizado por IA
+
+### Características Principales
+- 🎭 **Sistema de Gamificación**: Avatares, niveles y perfiles de aprendizaje
+- ♿ **Inclusión Educativa**: Accesibilidad completa (TTS, dislexia, alto contraste)
+- 🤖 **IA Personalizada**: Feedback adaptado al perfil del estudiante
+
+---
+
+## 🎯 Modelo Pedagógico
+
+### Andamiaje (Scaffolding)
+```
+Respuesta Correcta → Feedback positivo + Siguiente pregunta
+Primer Error       → "Intentémoslo otra vez" + Opciones barajeadas
+Segundo Error      → Explicación personalizada de IA + Siguiente pregunta
+```
+
+### Sistema de Perfiles
+
+#### 🐾 Avatares (6 compañeros de aprendizaje)
+| Avatar | Nombre | Estilo de Feedback |
+|--------|--------|-------------------|
+| 🦜 | Loro Sabio | Curiosidad y preguntas |
+| 🐆 | Jaguar Veloz | Rapidez mental y agilidad |
+| 🐢 | Tortuga Sabia | Aprendizaje paso a paso |
+| 🐒 | Mono Aventurero | Tono juguetón |
+| 🦙 | Llama Andina | Esfuerzo y constancia |
+| 🦅 | Cóndor Majestuoso | Visión amplia |
+
+#### 📚 Estilos de Aprendizaje
+| Estilo | Longitud del Feedback |
+|--------|----------------------|
+| 📖 Detallado | 4-5 oraciones |
+| 💡 Con Ejemplos | 3-4 oraciones |
+| ⚡ Breve | Máximo 2 oraciones |
+
+#### 🏆 Sistema de Niveles
+| Nivel | Nombre | Requisito |
+|-------|--------|-----------|
+| 1 | 🐢 Explorador | Inicio |
+| 2 | 🐒 Aventurero | ≥60% correcto |
+| 3 | 🐆 Sabio Inca | 100% (≥3 preguntas) |
+
+---
+
+## 🏗️ Arquitectura
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    FRONTEND                              │
+│  HTML5 + CSS3 + JavaScript (Vanilla)                    │
+│  - Sistema de perfiles y gamificación                   │
+│  - Accesibilidad completa                               │
+└─────────────────────────────────────────────────────────┘
+                         │ API REST
+                         ▼
+┌─────────────────────────────────────────────────────────┐
+│                    BACKEND                               │
+│  Python 3.12 + Flask                                    │
+│  - ai_tutor.py: Lógica adaptativa + Perfiles           │
+│  - database.py: SQLite                                  │
+└─────────────────────────────────────────────────────────┘
+                         │
+                         ▼
+┌─────────────────────────────────────────────────────────┐
+│                AZURE AI FOUNDRY                          │
+│  gpt-4o-mini con prompt personalizado                   │
+└─────────────────────────────────────────────────────────┘
+```
+
+### Estructura de Archivos
+```
+tfm_adaptive_learning/
+├── backend/
+│   ├── app.py              # API REST Flask
+│   ├── ai_tutor.py         # IA + Perfiles
+│   ├── database.py         # SQLite
+│   └── prompts.py          # Prompts IA
+├── frontend/
+│   ├── index.html          # Interfaz
+│   ├── styles.css          # Estilos + gamificación
+│   └── app.js              # Lógica + niveles
+├── data/
+│   └── tfm_learning.db     # Base de datos
+├── config/
+│   └── .env                # Credenciales Azure
+├── docs/
+│   └── METODOLOGIA_TFM.md  # Documentación metodológica
+└── README.md
+```
+
+---
+
+## 🚀 Instalación
+
+### 1. Configurar Entorno
+```powershell
+cd c:\Proyectos\IA\Azure-AI-Foundry\TFM\tfm_adaptive_learning
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+### 2. Configurar Azure (`config/.env`)
+```dotenv
+AZURE_AI_ENDPOINT="https://tu-recurso.cognitiveservices.azure.com/"
+AZURE_AI_KEY="tu_clave"
+AZURE_AI_DEPLOYMENT="nombre-deployment"
+```
+
+### 3. Ejecutar
+```powershell
+python backend/app.py
+```
+
+Acceder: `http://localhost:5000`
+
+---
+
+## 🎮 Flujo de Usuario
+
+```
+Bienvenida → Selección Modo → Perfil (avatar+estilo) → Examen → Resultados
+```
+
+### Feedback de IA Personalizado
+
+El sistema **obliga** a la IA a personalizar según:
+- 🎭 Avatar elegido
+- 📚 Estilo de aprendizaje
+- 🏆 Nivel actual
+
+**Ejemplo** (🐆 Jaguar + Ejemplos + Explorador):
+```
+🐆 🎓 La respuesta correcta es: B) Audiencia
+
+💡 ¡Jaguar Veloz! Con tu mente ágil, vamos a entender esto 
+rápido. La Audiencia era como un grupo de jueces, parecido 
+a cuando un árbitro decide quién ganó en un partido.
+
+🐢 ¡Vamos con la siguiente pregunta, Jaguar Veloz! 💪
+```
+
+---
+
+## 📊 Base de Datos
+
+### Tablas Principales
+- `students`: Estudiantes registrados
+- `exams`: Exámenes con perfil (avatar, estilo)
+- `answers`: Respuestas con tracking de IA
+- `final_ai_feedback`: Feedback final para investigación
+- `ai_feedback`: Prompts y tokens utilizados
+
+### Métricas para Investigación
+| Métrica | Campo | Uso |
+|---------|-------|-----|
+| Uso de IA | `ai_explanation_used` | % intervención |
+| Intentos | `attempt_number` | Efectividad andamiaje |
+| Tokens | `tokens_used` | Costo/eficiencia |
+| Perfil | `avatar`, `learning_style` | Segmentación |
+
+---
+
+## 🔌 API REST
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | `/api/student/register` | Registrar estudiante |
+| POST | `/api/exam/start` | Iniciar examen |
+| POST | `/api/exam/answer` | Enviar respuesta + perfil |
+| POST | `/api/exam/finish` | Finalizar + feedback IA |
+| GET | `/api/statistics` | Estadísticas globales |
+
+---
+
+## 🛠️ Tecnologías
+
+| Componente | Tecnología |
+|------------|------------|
+| Backend | Python 3.12 + Flask |
+| Frontend | HTML5 + CSS3 + JS ES6+ |
+| BD | SQLite |
+| IA | Azure OpenAI (gpt-4o-mini) |
+
+---
+
+## 📝 Changelog
+
+### v2.0.0 (Diciembre 2024)
+- ✨ Sistema de perfiles (6 avatares)
+- ✨ 3 estilos de aprendizaje
+- ✨ 3 niveles con progresión
+- ✨ Feedback IA personalizado obligatorio
+- 🗃️ Tablas para investigación
+
+### v1.0.0 (Noviembre 2024)
+- 🎓 Sistema base
+- 📘 Modo Tradicional
+- 🤖 Modo Adaptativo
+- ♿ Accesibilidad
+
+---
+
+## 📄 Licencia
+
+Proyecto académico - TFM en Inteligencia Artificial.

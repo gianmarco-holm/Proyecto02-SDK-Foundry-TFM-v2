@@ -1,0 +1,5 @@
+flask==3.0.0
+flask-cors==4.0.0
+python-dotenv==1.0.0
+azure-ai-inference==1.0.0b4
+azure-core==1.29.5

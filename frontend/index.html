@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎓 Sistema de Aprendizaje Adaptativo - Historia del Perú</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Opciones de Accesibilidad -->
+        <div class="accessibility-panel">
+            <button id="accessibilityToggle" class="accessibility-btn" title="Opciones de accesibilidad">
+                ♿ Accesibilidad
+            </button>
+            <div id="accessibilityMenu" class="accessibility-menu hidden">
+                <h3>⚙️ Opciones de Accesibilidad</h3>
+                <label class="accessibility-option">
+                    <input type="checkbox" id="textToSpeech">
+                    🔊 Lectura de texto (Text-to-Speech)
+                </label>
+                <label class="accessibility-option">
+                    <input type="checkbox" id="dyslexiaFont">
+                    🔠 Fuente amigable para dislexia
+                </label>
+                <label class="accessibility-option">
+                    <input type="checkbox" id="highContrast">
+                    🌙 Alto contraste
+                </label>
+                <label class="accessibility-option">
+                    <input type="checkbox" id="slowPace">
+                    ⏸️ Ritmo pausado
+                </label>
+                <label class="accessibility-option">
+                    <input type="checkbox" id="largerText">
+                    📝 Texto más grande
+                </label>
+            </div>
+        </div>
+
+        <!-- Pantalla de Inicio -->
+        <section id="welcomeScreen" class="screen active">
+            <div class="welcome-content">
+                <h1>🎓 Aprendizaje Adaptativo</h1>
+                <h2>Historia del Perú</h2>
+                <p class="subtitle">Sistema inteligente de evaluación educativa</p>
+                
+                <div class="form-group">
+                    <label for="studentName">¿Cuál es tu nombre?</label>
+                    <input type="text" id="studentName" placeholder="Escribe tu nombre aquí" 
+                           required aria-label="Nombre del estudiante">
+                    <small>* Mínimo 3 caracteres</small>
+                </div>
+
+                <button id="continueBtn" class="btn btn-primary btn-large">
+                    Continuar →
+                </button>
+
+                <div class="info-box">
+                    <h3>ℹ️ Información</h3>
+                    <p>Este sistema te ayudará a aprender Historia del Perú de dos formas:</p>
+                    <ul>
+                        <li><strong>📘 Examen Tradicional:</strong> Preguntas fijas, sin adaptación</li>
+                        <li><strong>🤖 Examen Adaptativo:</strong> La IA se adapta a tu nivel</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pantalla de Selección de Modo -->
+        <section id="modeScreen" class="screen">
+            <div class="mode-content">
+                <h1>¿Qué tipo de examen prefieres?</h1>
+                <p>Elige el modo que más te guste</p>
+
+                <div class="mode-cards">
+                    <!-- Modo Tradicional -->
+                    <div class="mode-card" id="traditionalCard">
+                        <div class="mode-icon">📘</div>
+                        <h3>Examen Tradicional</h3>
+                        <p class="description">Preguntas en orden fijo, sin cambios según tus respuestas</p>
+                        <ul class="features">
+                            <li>✓ 10 preguntas fijas</li>
+                            <li>✓ Mismo nivel de dificultad</li>
+                            <li>✓ Retroalimentación al final</li>
+                            <li>✓ Grupo de control</li>
+                        </ul>
+                        <button class="btn btn-outline" data-mode="tradicional">
+                            Seleccionar
+                        </button>
+                    </div>
+
+                    <!-- Modo Adaptativo -->
+                    <div class="mode-card" id="adaptiveCard">
+                        <div class="mode-icon">🤖</div>
+                        <h3>Examen Adaptativo con IA</h3>
+                        <p class="description">La IA ajusta preguntas según tus respuestas</p>
+                        <ul class="features">
+                            <li>✓ Preguntas dinámicas</li>
+                            <li>✓ Dificultad adaptativa</li>
+                            <li>✓ Explicaciones en vivo</li>
+                            <li>✓ Aprendizaje personalizado</li>
+                        </ul>
+                        <button class="btn btn-primary" data-mode="adaptativo">
+                            Seleccionar
+                        </button>
+                    </div>
+                </div>
+
+                <button id="backToWelcome" class="btn btn-secondary">
+                    ← Volver
+                </button>
+            </div>
+        </section>
+
+        <!-- NUEVA: Pantalla de Perfil (Avatar + Preferencia de Aprendizaje) -->
+        <section id="profileScreen" class="screen">
+            <div class="profile-content">
+                <h1>🎭 Personaliza tu Experiencia</h1>
+                <p class="subtitle">Esto nos ayudará a hacer tu aprendizaje más divertido</p>
+
+                <!-- Selección de Avatar -->
+                <div class="profile-section">
+                    <h2>🐾 Elige tu compañero de aprendizaje</h2>
+                    <p class="section-description">Este amigo te acompañará durante todo el examen</p>
+                    
+                    <div class="avatar-grid" id="avatarGrid">
+                        <div class="avatar-card" data-avatar="🦜" data-name="Loro Sabio">
+                            <span class="avatar-emoji">🦜</span>
+                            <span class="avatar-name">Loro Sabio</span>
+                            <span class="avatar-trait">Curioso y parlanchín</span>
+                        </div>
+                        <div class="avatar-card" data-avatar="🐆" data-name="Jaguar Veloz">
+                            <span class="avatar-emoji">🐆</span>
+                            <span class="avatar-name">Jaguar Veloz</span>
+                            <span class="avatar-trait">Ágil y decidido</span>
+                        </div>
+                        <div class="avatar-card" data-avatar="🐢" data-name="Tortuga Sabia">
+                            <span class="avatar-emoji">🐢</span>
+                            <span class="avatar-name">Tortuga Sabia</span>
+                            <span class="avatar-trait">Paciente y reflexiva</span>
+                        </div>
+                        <div class="avatar-card" data-avatar="🐒" data-name="Mono Aventurero">
+                            <span class="avatar-emoji">🐒</span>
+                            <span class="avatar-name">Mono Aventurero</span>
+                            <span class="avatar-trait">Juguetón y listo</span>
+                        </div>
+                        <div class="avatar-card" data-avatar="🦙" data-name="Llama Andina">
+                            <span class="avatar-emoji">🦙</span>
+                            <span class="avatar-name">Llama Andina</span>
+                            <span class="avatar-trait">Noble y resistente</span>
+                        </div>
+                        <div class="avatar-card" data-avatar="🦅" data-name="Cóndor Majestuoso">
+                            <span class="avatar-emoji">🦅</span>
+                            <span class="avatar-name">Cóndor Majestuoso</span>
+                            <span class="avatar-trait">Libre y observador</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preferencia de Aprendizaje -->
+                <div class="profile-section">
+                    <h2>📚 ¿Cómo te gusta aprender?</h2>
+                    <p class="section-description">Adaptaremos las explicaciones a tu estilo</p>
+                    
+                    <div class="learning-style-grid" id="learningStyleGrid">
+                        <div class="learning-card" data-style="detailed">
+                            <span class="learning-icon">📖</span>
+                            <span class="learning-title">Explicaciones Detalladas</span>
+                            <span class="learning-desc">Me gusta entender todo el contexto y los detalles</span>
+                        </div>
+                        <div class="learning-card" data-style="examples">
+                            <span class="learning-icon">💡</span>
+                            <span class="learning-title">Con Ejemplos Simples</span>
+                            <span class="learning-desc">Aprendo mejor con comparaciones y ejemplos del día a día</span>
+                        </div>
+                        <div class="learning-card" data-style="brief">
+                            <span class="learning-icon">⚡</span>
+                            <span class="learning-title">Breve y Directo</span>
+                            <span class="learning-desc">Prefiero respuestas cortas y al punto</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones de navegación -->
+                <div class="profile-actions">
+                    <button id="backToMode" class="btn btn-secondary">
+                        ← Volver
+                    </button>
+                    <button id="startExamBtn" class="btn btn-primary btn-large" disabled>
+                        ¡Comenzar Examen! 🚀
+                    </button>
+                </div>
+
+                <!-- Resumen de selección -->
+                <div id="profileSummary" class="profile-summary hidden">
+                    <p>Tu perfil: <span id="summaryAvatar"></span> <span id="summaryStyle"></span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pantalla del Examen -->
+        <section id="examScreen" class="screen">
+            <div class="exam-content">
+                <!-- Barra de progreso -->
+                <div class="exam-header">
+                    <div class="student-info">
+                        <span id="studentAvatar" class="student-avatar"></span>
+                        <span id="studentNameDisplay"></span> | 
+                        <span id="examModeDisplay"></span>
+                    </div>
+                    <!-- Sistema de Niveles -->
+                    <div class="level-display" id="levelDisplay">
+                        <span class="level-badge" id="levelBadge">🐢</span>
+                        <span class="level-text" id="levelText">Nivel 1: Explorador</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="progressFill" class="progress-fill"></div>
+                        <span id="progressText" class="progress-text"></span>
+                    </div>
+                    <!-- Botón de Cancelar -->
+                    <button id="cancelExamBtn" class="btn btn-secondary btn-small" title="Cancelar examen y volver al inicio">
+                        ✕ Cancelar
+                    </button>
+                </div>
+
+                <!-- Pregunta -->
+                <div class="question-container">
+                    <h2 id="questionText" class="question-text">Cargando pregunta...</h2>
+                    
+                    <!-- Opciones de respuesta -->
+                    <div class="options-container">
+                        <div class="option-group">
+                            <input type="radio" id="optionA" name="answer" value="A">
+                            <label for="optionA" id="optionALabel" class="option-label">A) Opción A</label>
+                        </div>
+                        <div class="option-group">
+                            <input type="radio" id="optionB" name="answer" value="B">
+                            <label for="optionB" id="optionBLabel" class="option-label">B) Opción B</label>
+                        </div>
+                        <div class="option-group">
+                            <input type="radio" id="optionC" name="answer" value="C">
+                            <label for="optionC" id="optionCLabel" class="option-label">C) Opción C</label>
+                        </div>
+                        <div class="option-group">
+                            <input type="radio" id="optionD" name="answer" value="D">
+                            <label for="optionD" id="optionDLabel" class="option-label">D) Opción D</label>
+                        </div>
+                    </div>
+
+                    <!-- Botón de envío -->
+                    <div class="button-group">
+                        <button id="submitBtn" class="btn btn-primary btn-large" disabled>
+                            Enviar Respuesta
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Área de Retroalimentación -->
+                <div id="feedbackArea" class="feedback-area hidden">
+                    <div id="feedbackContent" class="feedback-content">
+                        <p id="feedbackText"></p>
+                    </div>
+                    <button id="nextBtn" class="btn btn-primary">
+                        Siguiente Pregunta →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pantalla de Resultados -->
+        <section id="resultsScreen" class="screen">
+            <div class="results-content">
+                <h1>📊 Resultados del Examen</h1>
+                
+                <!-- Avatar y Nivel Final -->
+                <div class="results-profile">
+                    <span id="resultAvatar" class="result-avatar-large"></span>
+                    <div class="result-level-badge" id="resultLevelBadge">
+                        <span class="level-icon" id="resultLevelIcon">🐢</span>
+                        <span class="level-name" id="resultLevelName">Explorador</span>
+                    </div>
+                </div>
+                
+                <div class="results-card">
+                    <div class="result-section">
+                        <p class="result-label">Estudiante:</p>
+                        <p id="resultStudentName" class="result-value"></p>
+                    </div>
+
+                    <div class="result-section">
+                        <p class="result-label">Modo de Examen:</p>
+                        <p id="resultExamMode" class="result-value"></p>
+                    </div>
+
+                    <div class="result-section">
+                        <p class="result-label">Puntuación:</p>
+                        <div class="score-display">
+                            <span id="resultScore" class="score-number">0%</span>
+                        </div>
+                        <p id="resultCorrectAnswers" class="result-description"></p>
+                    </div>
+
+                    <div class="result-section">
+                        <p class="result-label">Evaluación:</p>
+                        <p id="resultAssessment" class="result-assessment"></p>
+                    </div>
+
+                    <div class="result-section">
+                        <p class="result-label">Fecha:</p>
+                        <p id="resultDate" class="result-value"></p>
+                    </div>
+                </div>
+
+                <div class="results-actions">
+                    <button id="restartBtn" class="btn btn-primary btn-large">
+                        Realizar Otro Examen
+                    </button>
+                    <button id="viewDetailsBtn" class="btn btn-secondary">
+                        Ver Detalles
+                    </button>
+                </div>
+
+                <div class="encouragement-box" id="aiFeedbackBox">
+                    <h3>🤖 Retroalimentación Personalizada</h3>
+                    <p id="aiFeedbackText">Cargando tu retroalimentación...</p>
+                    <small id="aiFeedbackSource" class="ai-source"></small>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pantalla de Detalles -->
+        <section id="detailsScreen" class="screen">
+            <div class="details-content">
+                <h1>📋 Detalles de tu Examen</h1>
+                
+                <div id="detailsList" class="details-list">
+                    <!-- Se llenará dinámicamente -->
+                </div>
+
+                <button id="backToResults" class="btn btn-primary">
+                    ← Volver a Resultados
+                </button>
+            </div>
+        </section>
+
+        <!-- Pantalla de Error -->
+        <section id="errorScreen" class="screen">
+            <div class="error-content">
+                <h1>⚠️ Error</h1>
+                <p id="errorMessage"></p>
+                <button id="errorRetry" class="btn btn-primary">
+                    Reintentar
+                </button>
+                <button id="errorHome" class="btn btn-secondary">
+                    Volver al Inicio
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
