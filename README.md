@@ -1,178 +1,239 @@
-# 🎓 TFM - Sistema de Aprendizaje Adaptativo Inclusivo para Historia del Perú
+# 🎓 TFM - Sistema de Aprendizaje Adaptativo Inclusivo
 
 **Trabajo Final de Máster en Inteligencia Artificial**  
-*Colegio Karol Wojtyla - Educación Primaria Inclusiva*
+*Sistema de evaluación educativa con IA para Historia del Perú - Educación Primaria*
+
+**Autor:** [Gianmarco Holgado](https://www.linkedin.com/in/gianmarco-holm/)
 
 ---
 
 ## 📋 Descripción del Proyecto
 
-Sistema educativo innovador que integra **Inteligencia Artificial** (Azure AI Foundry) para crear experiencias de aprendizaje **personalizadas** y **pedagógicamente fundamentadas**.
+Sistema educativo que integra **Inteligencia Artificial** (Azure AI Foundry) para crear experiencias de aprendizaje **personalizadas** con andamiaje pedagógico.
 
 ### Modos de Evaluación
-- **📘 Tradicional**: Examen de control con 5 preguntas fijas
-- **🤖 Adaptativo**: Sistema inteligente con andamiaje pedagógico y feedback personalizado por IA
+
+| Modo                 | Descripción                                                                      |
+|----------------------|----------------------------------------------------------------------------------|
+| 📘 **Tradicional**   | Examen de control con 5 preguntas fijas, sin feedback durante el examen          |
+| 🤖 **Adaptativo**    | Sistema inteligente que ajusta dificultad y proporciona feedback personalizado   |
 
 ### Características Principales
-- 🎭 **Sistema de Gamificación**: Avatares, niveles y perfiles de aprendizaje
-- ♿ **Inclusión Educativa**: Accesibilidad completa (TTS, dislexia, alto contraste)
-- 🤖 **IA Personalizada**: Feedback adaptado al perfil del estudiante
+
+- 🎭 **Gamificación**: Avatares, niveles y perfiles de aprendizaje
+- ♿ **Inclusión Educativa**: Text-to-Speech, fuente para dislexia, alto contraste
+- 🤖 **IA Personalizada**: Feedback adaptado al estilo de cada estudiante
 
 ---
 
-## 🎯 Modelo Pedagógico
+## 🏗️ Arquitectura del Sistema
 
-### Andamiaje (Scaffolding)
+```sh
+┌─────────────────────────────────────────────────────────────┐
+│                      NAVEGADOR WEB                          │
+│           HTML5 + CSS3 + JavaScript (Vanilla)               │
+└──────────────────────────┬──────────────────────────────────┘
+                           │ HTTP/REST (JSON)
+                           ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    SERVIDOR FLASK                           │
+│  ┌────────────────┐  ┌────────────────┐  ┌──────────────┐   │
+│  │    app.py      │  │  ai_tutor.py   │  │ database.py  │   │
+│  │  API REST      │→ │ Lógica IA      │→ │   SQLite     │   │
+│  │  Endpoints     │  │ Andamiaje      │  │   ORM        │   │
+│  └────────────────┘  └───────┬────────┘  └──────────────┘   │
+└──────────────────────────────┼──────────────────────────────┘
+                               │ API Inference
+                               ▼
+                    ┌──────────────────────┐
+                    │   AZURE AI FOUNDRY   │
+                    │     gpt-4o-mini      │
+                    └──────────────────────┘
 ```
-Respuesta Correcta → Feedback positivo + Siguiente pregunta
-Primer Error       → "Intentémoslo otra vez" + Opciones barajeadas
-Segundo Error      → Explicación personalizada de IA + Siguiente pregunta
+
+### Estructura de Carpetas
+
+```sh
+tfm_adaptive_learning/
+├── run.py                  # Script principal de inicio
+├── requirements.txt        # Dependencias Python
+├── backend/
+│   ├── app.py              # API REST Flask (endpoints)
+│   ├── ai_tutor.py         # Lógica adaptativa + IA
+│   ├── database.py         # Gestión SQLite
+│   └── prompts.py          # Prompts para Azure AI
+├── frontend/
+│   ├── index.html          # Interfaz de usuario
+│   ├── styles.css          # Estilos + accesibilidad
+│   └── app.js              # Lógica cliente
+├── data/
+│   ├── init_db.sql         # Script inicialización BD
+│   └── tfm_learning.db     # Base de datos (auto-generada)
+├── config/
+│   └── .env                # Credenciales Azure (crear)
+└── docs/
+    └── METODOLOGIA_TFM.md  # Documentación académica
 ```
+
+---
+
+## 📊 Diagrama Entidad-Relación (DER)
+
+```sh
+┌─────────────────────┐       ┌─────────────────────────────────────┐
+│      STUDENTS       │       │              EXAMS                  │
+├─────────────────────┤       ├─────────────────────────────────────┤
+│ PK id              │───┐   │ PK id                               │
+│    name (UNIQUE)   │   │   │ FK student_id ─────────────────────┘
+│    created_at      │   │   │    exam_mode (tradicional/adaptativo)
+└─────────────────────┘   │   │    total_questions                  │
+                          │   │    correct_answers                  │
+                          │   │    score                            │
+                          │   │    avatar                           │
+                          │   │    learning_style                   │
+                          │   │    exam_date                        │
+                          └───│    responses (JSON)                 │
+                              └──────────────┬──────────────────────┘
+                                             │
+                                             │ 1:N
+                                             ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                            ANSWERS                                  │
+├─────────────────────────────────────────────────────────────────────┤
+│ PK id                                                               │
+│ FK exam_id ─────────────────────────────────────────────────────────┘
+│    question_number                                                  │
+│    question_text                                                    │
+│    student_answer                                                   │
+│    correct_answer                                                   │
+│    is_correct                                                       │
+│    difficulty_level                                                 │
+│    feedback                                                         │
+│    attempt_number          ← Intentos por pregunta (andamiaje)      │
+│    hint_shown              ← Pista mostrada                         │
+│    ai_explanation_used     ← IA intervino                           │
+│    timestamp                                                        │
+└────────────────────────────────┬────────────────────────────────────┘
+                                 │
+                                 │ 1:N
+                                 ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                          AI_FEEDBACK                                │
+├─────────────────────────────────────────────────────────────────────┤
+│ PK id                                                               │
+│ FK answer_id ───────────────────────────────────────────────────────┘
+│    model_name              ← Modelo usado (gpt-4o-mini)             │
+│    prompt_used             ← Prompt enviado a la IA                 │
+│    explanation_text        ← Respuesta de la IA                     │
+│    tokens_used             ← Tokens consumidos                      │
+│    timestamp                                                        │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🚀 Instalación y Ejecución
+
+### Requisitos Previos
+
+- Python 3.9 o superior
+- Cuenta en Azure con acceso a Azure AI Foundry
+- Git (opcional)
+
+### Paso 1: Clonar o Descargar el Proyecto
+
+```bash
+git clone <url-del-repositorio>
+cd tfm_adaptive_learning
+```
+
+### Paso 2: Crear Entorno Virtual
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**Linux/Mac:**
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### Paso 3: Instalar Dependencias
+
+```bash
+pip install -r requirements.txt
+```
+
+### Paso 4: Configurar Azure AI
+
+Crear el archivo `config/.env` con tus credenciales:
+
+```env
+AZURE_AI_ENDPOINT=https://tu-recurso.services.ai.azure.com/models
+AZURE_AI_KEY=tu_clave_api_aqui
+```
+
+### Paso 5: Ejecutar el Sistema
+
+```bash
+python run.py
+```
+
+El sistema automáticamente:
+
+- ✅ Verifica las dependencias
+- ✅ Crea la base de datos SQLite
+- ✅ Inicia el servidor Flask en <http://localhost:5000>
+
+### Paso 6: Acceder a la Aplicación
+
+Abrir en el navegador:
+
+```sh
+http://localhost:5000
+```
+
+---
+
+## 🎮 Uso del Sistema
+
+### Flujo Principal
+
+```sh
+1. Ingresar nombre → 2. Elegir modo → 3. Seleccionar perfil → 4. Responder → 5. Ver resultados
+```
+
+### Modelo Pedagógico (Andamiaje)
+
+| Situación | Acción del Sistema |
+|-----------|-------------------|
+| ✅ Respuesta correcta | Feedback positivo → Siguiente pregunta |
+| ❌ Primer error | "Intentémoslo otra vez" + opciones barajeadas |
+| ❌ Segundo error | Explicación de IA personalizada → Siguiente pregunta |
 
 ### Sistema de Perfiles
 
-#### 🐾 Avatares (6 compañeros de aprendizaje)
+**Avatares disponibles:**
+
 | Avatar | Nombre | Estilo de Feedback |
 |--------|--------|-------------------|
 | 🦜 | Loro Sabio | Curiosidad y preguntas |
-| 🐆 | Jaguar Veloz | Rapidez mental y agilidad |
-| 🐢 | Tortuga Sabia | Aprendizaje paso a paso |
+| 🐆 | Jaguar Veloz | Rapidez y agilidad |
+| 🐢 | Tortuga Sabia | Paso a paso |
 | 🐒 | Mono Aventurero | Tono juguetón |
 | 🦙 | Llama Andina | Esfuerzo y constancia |
 | 🦅 | Cóndor Majestuoso | Visión amplia |
 
-#### 📚 Estilos de Aprendizaje
-| Estilo | Longitud del Feedback |
-|--------|----------------------|
-| 📖 Detallado | 4-5 oraciones |
-| 💡 Con Ejemplos | 3-4 oraciones |
-| ⚡ Breve | Máximo 2 oraciones |
+**Estilos de aprendizaje:**
 
-#### 🏆 Sistema de Niveles
-| Nivel | Nombre | Requisito |
-|-------|--------|-----------|
-| 1 | 🐢 Explorador | Inicio |
-| 2 | 🐒 Aventurero | ≥60% correcto |
-| 3 | 🐆 Sabio Inca | 100% (≥3 preguntas) |
-
----
-
-## 🏗️ Arquitectura
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                    FRONTEND                              │
-│  HTML5 + CSS3 + JavaScript (Vanilla)                    │
-│  - Sistema de perfiles y gamificación                   │
-│  - Accesibilidad completa                               │
-└─────────────────────────────────────────────────────────┘
-                         │ API REST
-                         ▼
-┌─────────────────────────────────────────────────────────┐
-│                    BACKEND                               │
-│  Python 3.12 + Flask                                    │
-│  - ai_tutor.py: Lógica adaptativa + Perfiles           │
-│  - database.py: SQLite                                  │
-└─────────────────────────────────────────────────────────┘
-                         │
-                         ▼
-┌─────────────────────────────────────────────────────────┐
-│                AZURE AI FOUNDRY                          │
-│  gpt-4o-mini con prompt personalizado                   │
-└─────────────────────────────────────────────────────────┘
-```
-
-### Estructura de Archivos
-```
-tfm_adaptive_learning/
-├── backend/
-│   ├── app.py              # API REST Flask
-│   ├── ai_tutor.py         # IA + Perfiles
-│   ├── database.py         # SQLite
-│   └── prompts.py          # Prompts IA
-├── frontend/
-│   ├── index.html          # Interfaz
-│   ├── styles.css          # Estilos + gamificación
-│   └── app.js              # Lógica + niveles
-├── data/
-│   └── tfm_learning.db     # Base de datos
-├── config/
-│   └── .env                # Credenciales Azure
-├── docs/
-│   └── METODOLOGIA_TFM.md  # Documentación metodológica
-└── README.md
-```
-
----
-
-## 🚀 Instalación
-
-### 1. Configurar Entorno
-```powershell
-cd c:\Proyectos\IA\Azure-AI-Foundry\TFM\tfm_adaptive_learning
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-### 2. Configurar Azure (`config/.env`)
-```dotenv
-AZURE_AI_ENDPOINT="https://tu-recurso.cognitiveservices.azure.com/"
-AZURE_AI_KEY="tu_clave"
-AZURE_AI_DEPLOYMENT="nombre-deployment"
-```
-
-### 3. Ejecutar
-```powershell
-python backend/app.py
-```
-
-Acceder: `http://localhost:5000`
-
----
-
-## 🎮 Flujo de Usuario
-
-```
-Bienvenida → Selección Modo → Perfil (avatar+estilo) → Examen → Resultados
-```
-
-### Feedback de IA Personalizado
-
-El sistema **obliga** a la IA a personalizar según:
-- 🎭 Avatar elegido
-- 📚 Estilo de aprendizaje
-- 🏆 Nivel actual
-
-**Ejemplo** (🐆 Jaguar + Ejemplos + Explorador):
-```
-🐆 🎓 La respuesta correcta es: B) Audiencia
-
-💡 ¡Jaguar Veloz! Con tu mente ágil, vamos a entender esto 
-rápido. La Audiencia era como un grupo de jueces, parecido 
-a cuando un árbitro decide quién ganó en un partido.
-
-🐢 ¡Vamos con la siguiente pregunta, Jaguar Veloz! 💪
-```
-
----
-
-## 📊 Base de Datos
-
-### Tablas Principales
-- `students`: Estudiantes registrados
-- `exams`: Exámenes con perfil (avatar, estilo)
-- `answers`: Respuestas con tracking de IA
-- `final_ai_feedback`: Feedback final para investigación
-- `ai_feedback`: Prompts y tokens utilizados
-
-### Métricas para Investigación
-| Métrica | Campo | Uso |
-|---------|-------|-----|
-| Uso de IA | `ai_explanation_used` | % intervención |
-| Intentos | `attempt_number` | Efectividad andamiaje |
-| Tokens | `tokens_used` | Costo/eficiencia |
-| Perfil | `avatar`, `learning_style` | Segmentación |
+- 📖 Detallado (4-5 oraciones)
+- 💡 Con Ejemplos (3-4 oraciones)
+- ⚡ Breve (máximo 2 oraciones)
 
 ---
 
@@ -181,41 +242,36 @@ a cuando un árbitro decide quién ganó en un partido.
 | Método | Endpoint | Descripción |
 |--------|----------|-------------|
 | POST | `/api/student/register` | Registrar estudiante |
-| POST | `/api/exam/start` | Iniciar examen |
-| POST | `/api/exam/answer` | Enviar respuesta + perfil |
-| POST | `/api/exam/finish` | Finalizar + feedback IA |
-| GET | `/api/statistics` | Estadísticas globales |
+| POST | `/api/exam/start` | Iniciar examen (modo, perfil) |
+| POST | `/api/exam/answer` | Enviar respuesta |
+| POST | `/api/exam/finish` | Finalizar y obtener resultados |
+| GET | `/api/statistics` | Estadísticas del sistema |
 
 ---
 
-## 🛠️ Tecnologías
+## 🛠️ Tecnologías Utilizadas
 
-| Componente | Tecnología |
-|------------|------------|
-| Backend | Python 3.12 + Flask |
-| Frontend | HTML5 + CSS3 + JS ES6+ |
-| BD | SQLite |
-| IA | Azure OpenAI (gpt-4o-mini) |
+| Componente | Tecnología | Versión |
+|------------|------------|---------|
+| Backend | Python + Flask | 3.9+ / 3.0 |
+| Frontend | HTML5, CSS3, JavaScript | ES6+ |
+| Base de Datos | SQLite | 3 |
+| IA | Azure AI Foundry | gpt-4o-mini |
+| Accesibilidad | Web Speech API | Nativa |
 
 ---
 
-## 📝 Changelog
+## ♿ Opciones de Accesibilidad
 
-### v2.0.0 (Diciembre 2024)
-- ✨ Sistema de perfiles (6 avatares)
-- ✨ 3 estilos de aprendizaje
-- ✨ 3 niveles con progresión
-- ✨ Feedback IA personalizado obligatorio
-- 🗃️ Tablas para investigación
+El sistema incluye un panel de accesibilidad con:
 
-### v1.0.0 (Noviembre 2024)
-- 🎓 Sistema base
-- 📘 Modo Tradicional
-- 🤖 Modo Adaptativo
-- ♿ Accesibilidad
+- 🔊 **Lectura de texto**: Síntesis de voz para todo el contenido
+- 🔠 **Fuente dislexia**: Tipografía amigable para dislexia
+- 🌙 **Alto contraste**: Modo oscuro con alto contraste
+- ⏸️ **Ritmo pausado**: Sin temporizadores ni presión de tiempo
 
 ---
 
 ## 📄 Licencia
 
-Proyecto académico - TFM en Inteligencia Artificial.
+Proyecto académico - Trabajo Final de Máster en Inteligencia Artificial.
