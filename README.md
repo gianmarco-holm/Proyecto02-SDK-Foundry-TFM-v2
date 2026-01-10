@@ -15,14 +15,14 @@ Sistema educativo que integra **Inteligencia Artificial** (Azure AI Foundry) par
 
 | Modo                 | Descripción                                                                      |
 |----------------------|----------------------------------------------------------------------------------|
-| 📘 **Tradicional**   | Examen de control con 5 preguntas fijas, sin feedback durante el examen          |
-| 🤖 **Adaptativo**    | Sistema inteligente que ajusta dificultad y proporciona feedback personalizado   |
+| 📘 **Tradicional**   | Examen de control con 5 preguntas fijas, sin *feedback* durante el examen          |
+| 🤖 **Adaptativo**    | Sistema inteligente que ajusta dificultad y proporciona *feedback* personalizado   |
 
 ### Características Principales
 
 - 🎭 **Gamificación**: Avatares, niveles y perfiles de aprendizaje
-- ♿ **Inclusión Educativa**: Text-to-Speech, fuente para dislexia, alto contraste
-- 🤖 **IA Personalizada**: Feedback adaptado al estilo de cada estudiante
+- ♿ **Inclusión Educativa**: *Text-to-Speech*, fuente para dislexia, alto contraste
+- 🤖 **IA Personalizada**: *Feedback* adaptado al estilo de cada estudiante
 
 ---
 
@@ -31,7 +31,7 @@ Sistema educativo que integra **Inteligencia Artificial** (Azure AI Foundry) par
 ```sh
 ┌─────────────────────────────────────────────────────────────┐
 │                      NAVEGADOR WEB                          │
-│           HTML5 + CSS3 + JavaScript (Vanilla)               │
+│           HTML5 + CSS3 + JavaScript (*Vanilla*)             │
 └──────────────────────────┬──────────────────────────────────┘
                            │ HTTP/REST (JSON)
                            ▼
@@ -40,7 +40,7 @@ Sistema educativo que integra **Inteligencia Artificial** (Azure AI Foundry) par
 │  ┌────────────────┐  ┌────────────────┐  ┌──────────────┐   │
 │  │    app.py      │  │  ai_tutor.py   │  │ database.py  │   │
 │  │  API REST      │→ │ Lógica IA      │→ │   SQLite     │   │
-│  │  Endpoints     │  │ Andamiaje      │  │   ORM        │   │
+│  │  *Endpoints*   │  │ Andamiaje      │  │   ORM        │   │
 │  └────────────────┘  └───────┬────────┘  └──────────────┘   │
 └──────────────────────────────┼──────────────────────────────┘
                                │ API Inference
@@ -61,7 +61,7 @@ tfm_adaptive_learning/
 │   ├── app.py              # API REST Flask (endpoints)
 │   ├── ai_tutor.py         # Lógica adaptativa + IA
 │   ├── database.py         # Gestión SQLite
-│   └── prompts.py          # Prompts para Azure AI
+│   └── prompts.py          # *Prompts* para Azure AI
 ├── frontend/
 │   ├── index.html          # Interfaz de usuario
 │   ├── styles.css          # Estilos + accesibilidad
@@ -123,9 +123,9 @@ tfm_adaptive_learning/
 │ PK id                                                               │
 │ FK answer_id ───────────────────────────────────────────────────────┘
 │    model_name              ← Modelo usado (gpt-4o-mini)             │
-│    prompt_used             ← Prompt enviado a la IA                 │
+│    prompt_used             ← *Prompt* enviado a la IA               │
 │    explanation_text        ← Respuesta de la IA                     │
-│    tokens_used             ← Tokens consumidos                      │
+│    tokens_used             ← *Tokens* consumidos                    │
 │    timestamp                                                        │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -212,7 +212,7 @@ http://localhost:5000
 
 | Situación | Acción del Sistema |
 |-----------|-------------------|
-| ✅ Respuesta correcta | Feedback positivo → Siguiente pregunta |
+| ✅ Respuesta correcta | *Feedback* positivo → Siguiente pregunta |
 | ❌ Primer error | "Intentémoslo otra vez" + opciones barajeadas |
 | ❌ Segundo error | Explicación de IA personalizada → Siguiente pregunta |
 
@@ -220,8 +220,8 @@ http://localhost:5000
 
 **Avatares disponibles:**
 
-| Avatar | Nombre | Estilo de Feedback |
-|--------|--------|-------------------|
+| Avatar | Nombre | Estilo de *Feedback* |
+|--------|--------|---------------------|
 | 🦜 | Loro Sabio | Curiosidad y preguntas |
 | 🐆 | Jaguar Veloz | Rapidez y agilidad |
 | 🐢 | Tortuga Sabia | Paso a paso |
@@ -239,7 +239,7 @@ http://localhost:5000
 
 ## 🔌 API REST
 
-| Método | Endpoint | Descripción |
+| Método | *Endpoint* | Descripción |
 |--------|----------|-------------|
 | POST | `/api/student/register` | Registrar estudiante |
 | POST | `/api/exam/start` | Iniciar examen (modo, perfil) |
@@ -253,11 +253,11 @@ http://localhost:5000
 
 | Componente | Tecnología | Versión |
 |------------|------------|---------|
-| Backend | Python + Flask | 3.9+ / 3.0 |
-| Frontend | HTML5, CSS3, JavaScript | ES6+ |
+| *Backend* | Python + Flask | 3.9+ / 3.0 |
+| *Frontend* | HTML5, CSS3, JavaScript | ES6+ |
 | Base de Datos | SQLite | 3 |
 | IA | Azure AI Foundry | gpt-4o-mini |
-| Accesibilidad | Web Speech API | Nativa |
+| Accesibilidad | *Web Speech API* | Nativa |
 
 ---
 
