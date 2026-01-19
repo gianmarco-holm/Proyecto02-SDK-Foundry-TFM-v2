@@ -983,13 +983,15 @@ if __name__ == "__main__":
     print("   - Asegúrate de tener configuradas las variables en config/.env")
     print("   - AZURE_AI_ENDPOINT debe apuntar al servidor de Azure")
     print("   - AZURE_AI_KEY debe contener tu clave de autenticación")
-    print("\n🌐 Servidor disponible en: http://localhost:5000")
-    print("   Frontend en: http://localhost:5000 (cuando se sirva)\n")
+    port = int(os.getenv("PORT", "5000"))
+
+    print(f"\n🌐 Servidor disponible en: http://localhost:{port}")
+    print(f"   Frontend en: http://localhost:{port} (cuando se sirva)\n")
 
     # Ejecutar servidor
     app.run(
         host="0.0.0.0",
-        port=5000,
+        port=port,
         debug=False,  # Desactivado para que no se cierre
         use_reloader=False,  # Desactivar para evitar problemas con Azure SDK
     )

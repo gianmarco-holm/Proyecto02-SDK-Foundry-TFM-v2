@@ -151,6 +151,7 @@ const elements = {
     aiFeedbackBox: document.getElementById('aiFeedbackBox'),
     aiFeedbackText: document.getElementById('aiFeedbackText'),
     aiFeedbackSource: document.getElementById('aiFeedbackSource'),
+    resultsProfile: document.querySelector('.results-profile'),
 
     // Details
     detailsList: document.getElementById('detailsList'),
@@ -179,6 +180,9 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log('🎓 Sistema de Aprendizaje Adaptativo Iniciado');
     initializeEventListeners();
     loadAccessibilitySettings();
+    if (appState.accessibility.textToSpeech) {
+        speakActiveScreenContent();
+    }
 });
 
 function initializeEventListeners() {
@@ -272,6 +276,13 @@ async function registerStudent(name) {
  */
 function selectExamMode(mode) {
     appState.examMode = mode;
+    if (mode === 'tradicional') {
+        // En modo tradicional, ir directo al examen sin perfil ni gamificacion
+        resetProfileState();
+        initializeExamFromProfile();
+        return;
+    }
+    resetProfileState();
     // Ir a pantalla de perfil para seleccionar avatar y estilo
     showScreen('profileScreen');
 }
@@ -299,15 +310,20 @@ async function startExam() {
             learningStyle: appState.learningStyle
         });
 
+        const requestBody = {
+            student_name: appState.studentName,
+            exam_mode: appState.examMode
+        };
+
+        if (appState.examMode === 'adaptativo') {
+            requestBody.avatar = appState.avatar;
+            requestBody.learning_style = appState.learningStyle;
+        }
+
         const response = await fetch(`${CONFIG.API_URL}/exam/start`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                student_name: appState.studentName,
-                exam_mode: appState.examMode,
-                avatar: appState.avatar,
-                learning_style: appState.learningStyle
-            })
+            body: JSON.stringify(requestBody)
         });
 
         if (!response.ok) throw new Error('Error al iniciar examen');
@@ -329,9 +345,12 @@ async function startExam() {
         elements.studentNameDisplay.textContent = appState.studentName;
         elements.examModeDisplay.textContent = 
             appState.examMode === 'tradicional' ? '📘 Tradicional' : '🤖 Adaptativo';
-        
-        // Inicializar display de nivel
-        updateLevelDisplay();
+
+        // Inicializar display de nivel (solo adaptativo)
+        updateExamModeUI();
+        if (appState.examMode === 'adaptativo') {
+            updateLevelDisplay();
+        }
 
     } catch (error) {
         console.error('Error:', error);
@@ -357,7 +376,10 @@ function displayQuestion(data) {
     elements.optionDLabel.innerHTML = `D) ${options.D || options.d || ''}`;
 
     // Limpiar selección anterior
-    document.querySelectorAll('input[name="answer"]').forEach(radio => radio.checked = false);
+    document.querySelectorAll('input[name="answer"]').forEach(radio => {
+        radio.checked = false;
+        radio.disabled = false;
+    });
     elements.submitBtn.disabled = true;
     elements.feedbackArea.classList.add('hidden');
     elements.nextBtn.style.display = 'none';
@@ -373,7 +395,26 @@ function displayQuestion(data) {
     // Slow Pace
     if (appState.accessibility.slowPace) {
         elements.questionText.style.animation = 'pulse 2s ease-in-out';
+        applySlowPaceDelay();
     }
+}
+
+function applySlowPaceDelay() {
+    const delay = CONFIG.SLOW_PACE_DELAY;
+    const radios = document.querySelectorAll('input[name="answer"]');
+    radios.forEach(radio => {
+        radio.disabled = true;
+    });
+    elements.submitBtn.disabled = true;
+
+    setTimeout(() => {
+        radios.forEach(radio => {
+            radio.disabled = false;
+        });
+        if (document.querySelector('input[name="answer"]:checked')) {
+            elements.submitBtn.disabled = false;
+        }
+    }, delay);
 }
 
 function updateProgressBar() {
@@ -398,33 +439,37 @@ async function handleAnswerSubmit() {
     });
 
     try {
+        const requestBody = {
+            student_name: appState.studentName,
+            exam_mode: appState.examMode,
+            question_number: appState.currentQuestion,
+            question_id: appState.currentQuestionId,
+            answer: answer,
+            attempt_number: appState.currentAttempt,  // ENVIAR intento actual
+            question: elements.questionText.textContent,
+            correct_answer: appState.currentQuestionCorrectAnswer,
+            question_options: {
+                A: elements.optionALabel.textContent.replace('A) ', ''),
+                B: elements.optionBLabel.textContent.replace('B) ', ''),
+                C: elements.optionCLabel.textContent.replace('C) ', ''),
+                D: elements.optionDLabel.textContent.replace('D) ', '')
+            }
+        };
+
+        if (appState.examMode === 'adaptativo') {
+            requestBody.student_profile = {
+                avatar: appState.avatar,
+                avatar_name: appState.avatarName,
+                learning_style: appState.learningStyle,
+                current_level: appState.highestLevel,
+                level_name: LEVEL_SYSTEM[appState.highestLevel]?.name || 'Explorador'
+            };
+        }
+
         const response = await fetch(`${CONFIG.API_URL}/exam/answer`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                student_name: appState.studentName,
-                exam_mode: appState.examMode,
-                question_number: appState.currentQuestion,
-                question_id: appState.currentQuestionId,
-                answer: answer,
-                attempt_number: appState.currentAttempt,  // ENVIAR intento actual
-                question: elements.questionText.textContent,
-                correct_answer: appState.currentQuestionCorrectAnswer,
-                question_options: {
-                    A: elements.optionALabel.textContent.replace('A) ', ''),
-                    B: elements.optionBLabel.textContent.replace('B) ', ''),
-                    C: elements.optionCLabel.textContent.replace('C) ', ''),
-                    D: elements.optionDLabel.textContent.replace('D) ', '')
-                },
-                // PERFIL DEL ESTUDIANTE para personalizar feedback de IA
-                student_profile: {
-                    avatar: appState.avatar,
-                    avatar_name: appState.avatarName,
-                    learning_style: appState.learningStyle,
-                    current_level: appState.highestLevel,
-                    level_name: LEVEL_SYSTEM[appState.highestLevel]?.name || 'Explorador'
-                }
-            })
+            body: JSON.stringify(requestBody)
         });
 
         if (!response.ok) {
@@ -440,23 +485,27 @@ async function handleAnswerSubmit() {
             answer: answer,
             correct_answer: appState.currentQuestionCorrectAnswer,
             is_correct: data.is_correct,
-            feedback: data.feedback,
+            feedback: appState.examMode === 'adaptativo' ? data.feedback : '',
             attempt: appState.currentAttempt
         });
 
         if (data.is_correct) {
             appState.correctAnswers++;
             appState.currentAttempt = 1;  // Reset para próxima pregunta
-            calculateLevel();  // Actualizar nivel después de respuesta correcta
+            if (appState.examMode === 'adaptativo') {
+                calculateLevel();  // Actualizar nivel después de respuesta correcta
+            }
         }
 
-        // Mostrar retroalimentación
-        elements.feedbackText.innerHTML = data.feedback || 'Procesando...';
-        elements.feedbackArea.classList.remove('hidden');
+        // Mostrar retroalimentación solo en adaptativo
+        if (appState.examMode === 'adaptativo') {
+            elements.feedbackText.innerHTML = data.feedback || 'Procesando...';
+            elements.feedbackArea.classList.remove('hidden');
 
-        // Text to Speech para retroalimentación
-        if (appState.accessibility.textToSpeech) {
-            speakText(data.feedback);
+            // Text to Speech para retroalimentación
+            if (appState.accessibility.textToSpeech) {
+                speakText(data.feedback);
+            }
         }
 
         // LÓGICA ANDAMIAJE
@@ -509,20 +558,24 @@ async function handleAnswerSubmit() {
         } else {
             // EXAMEN TRADICIONAL
             if (data.next_question) {
-                elements.nextBtn.style.display = 'block';
-                elements.nextBtn.textContent = 'Siguiente Pregunta →';
                 appState.nextQuestionData = {
                     question_id: data.next_question_id,
                     question: data.next_question,
                     options: data.next_options,
                     correct_answer: data.next_correct_answer,
                 };
-            } else if (data.has_next || appState.currentQuestion < appState.totalQuestions) {
-                elements.nextBtn.style.display = 'block';
-                elements.nextBtn.textContent = 'Siguiente Pregunta →';
             } else {
-                setTimeout(() => finishExam(), 2000);
+                appState.nextQuestionData = null;
             }
+            
+            // En tradicional no hay feedback ni pausa: avanzar automaticamente
+            setTimeout(() => {
+                if (appState.currentQuestion < appState.totalQuestions && appState.nextQuestionData) {
+                    handleNextQuestion();
+                } else {
+                    finishExam();
+                }
+            }, 300);
         }
 
     } catch (error) {
@@ -677,19 +730,45 @@ function displayResults(data) {
     const correct = data.correct_answers || 0;
     const percentage = total > 0 ? ((correct / total) * 100).toFixed(2) : '0.00';
 
-    // Mostrar avatar del estudiante
-    if (elements.resultAvatar) {
-        elements.resultAvatar.textContent = appState.avatar || '🎓';
-    }
-
-    // Mostrar nivel alcanzado
-    const finalLevel = LEVEL_SYSTEM[appState.highestLevel];
-    if (elements.resultLevelBadge) {
-        if (elements.resultLevelIcon) {
-            elements.resultLevelIcon.textContent = finalLevel.icon;
+    // Mostrar avatar y nivel solo en modo adaptativo
+    if (appState.examMode === 'adaptativo') {
+        if (elements.resultAvatar) {
+            elements.resultAvatar.textContent = appState.avatar || '🎓';
         }
-        if (elements.resultLevelName) {
-            elements.resultLevelName.textContent = finalLevel.name;
+        const finalLevel = LEVEL_SYSTEM[appState.highestLevel];
+        if (elements.resultLevelBadge) {
+            if (elements.resultLevelIcon) {
+                elements.resultLevelIcon.textContent = finalLevel.icon;
+            }
+            if (elements.resultLevelName) {
+                elements.resultLevelName.textContent = finalLevel.name;
+            }
+            elements.resultLevelBadge.classList.remove('hidden');
+        }
+        if (elements.resultsProfile) {
+            elements.resultsProfile.classList.remove('hidden');
+        }
+        if (elements.aiFeedbackBox) {
+            elements.aiFeedbackBox.classList.remove('hidden');
+        }
+        if (elements.viewDetailsBtn) {
+            elements.viewDetailsBtn.classList.remove('hidden');
+        }
+    } else {
+        if (elements.resultAvatar) {
+            elements.resultAvatar.textContent = '';
+        }
+        if (elements.resultLevelBadge) {
+            elements.resultLevelBadge.classList.add('hidden');
+        }
+        if (elements.resultsProfile) {
+            elements.resultsProfile.classList.add('hidden');
+        }
+        if (elements.aiFeedbackBox) {
+            elements.aiFeedbackBox.classList.add('hidden');
+        }
+        if (elements.viewDetailsBtn) {
+            elements.viewDetailsBtn.classList.add('hidden');
         }
     }
 
@@ -702,15 +781,17 @@ function displayResults(data) {
     elements.resultAssessment.textContent = data.assessment || '¡Buen trabajo!';
     elements.resultDate.textContent = new Date().toLocaleDateString('es-ES');
 
-    // Mostrar feedback personalizado de IA
-    if (data.ai_feedback) {
-        elements.aiFeedbackText.innerHTML = formatAIFeedback(data.ai_feedback);
-        elements.aiFeedbackSource.textContent = data.ai_used 
-            ? '🤖 Generado por Azure AI' 
-            : '💡 Retroalimentación del sistema';
-    } else {
-        elements.aiFeedbackText.textContent = 'Sigue practicando para mejorar cada día. ¡Tú puedes!';
-        elements.aiFeedbackSource.textContent = '';
+    // Mostrar feedback personalizado de IA solo en adaptativo
+    if (appState.examMode === 'adaptativo') {
+        if (data.ai_feedback) {
+            elements.aiFeedbackText.innerHTML = formatAIFeedback(data.ai_feedback);
+            elements.aiFeedbackSource.textContent = data.ai_used 
+                ? '🤖 Generado por Azure AI' 
+                : '💡 Retroalimentación del sistema';
+        } else {
+            elements.aiFeedbackText.textContent = 'Sigue practicando para mejorar cada día. ¡Tú puedes!';
+            elements.aiFeedbackSource.textContent = '';
+        }
     }
 
     showScreen('resultsScreen');
@@ -738,6 +819,9 @@ function formatAIFeedback(feedback) {
 // ============================================
 
 function showExamDetails() {
+    if (appState.examMode === 'tradicional') {
+        return;
+    }
     let detailsHTML = '';
 
     appState.responses.forEach((response, index) => {
@@ -775,10 +859,15 @@ function showScreen(screenName) {
     if (screenElement) {
         screenElement.classList.add('active');
     }
+
+    if (appState.accessibility.textToSpeech) {
+        speakScreenContent(screenName);
+    }
 }
 
 function goBackToWelcome() {
     resetExamState();
+    resetProfileState();
     elements.studentNameInput.value = '';
     appState.studentName = '';
     appState.examInProgress = false;
@@ -792,6 +881,7 @@ function resetExamState() {
     appState.currentQuestionId = null;
     appState.currentQuestionCorrectAnswer = null;
     appState.nextQuestionData = null;
+    appState.currentAttempt = 1;
 }
 
 function cancelExam() {
@@ -833,6 +923,11 @@ function toggleAccessibilityMenu() {
 function toggleTextToSpeech(e) {
     appState.accessibility.textToSpeech = e.target.checked;
     saveAccessibilitySettings();
+    if (appState.accessibility.textToSpeech) {
+        speakActiveScreenContent();
+    } else {
+        window.speechSynthesis.cancel();
+    }
 }
 
 function toggleDyslexiaFont(e) {
@@ -898,6 +993,68 @@ function speakText(text) {
         utterance.volume = 1.0;
 
         window.speechSynthesis.speak(utterance);
+    }
+}
+
+function getActiveScreenId() {
+    const active = document.querySelector('.screen.active');
+    return active ? active.id : '';
+}
+
+function speakActiveScreenContent() {
+    const screenId = getActiveScreenId();
+    if (screenId) {
+        speakScreenContent(screenId);
+    }
+}
+
+function speakScreenContent(screenId) {
+    if (!appState.accessibility.textToSpeech) return;
+
+    let text = '';
+
+    switch (screenId) {
+        case 'welcomeScreen': {
+            const title = document.querySelector('#welcomeScreen h1')?.textContent || '';
+            const subtitle = document.querySelector('#welcomeScreen h2')?.textContent || '';
+            const prompt = document.querySelector('#welcomeScreen label[for="studentName"]')?.textContent || '';
+            text = `${title}. ${subtitle}. ${prompt}.`;
+            break;
+        }
+        case 'modeScreen': {
+            const title = document.querySelector('#modeScreen h1')?.textContent || '';
+            const prompt = document.querySelector('#modeScreen p')?.textContent || '';
+            const traditional = document.querySelector('#traditionalCard h3')?.textContent || 'Examen Tradicional';
+            const adaptive = document.querySelector('#adaptiveCard h3')?.textContent || 'Examen Adaptativo';
+            text = `${title}. ${prompt}. Opciones: ${traditional} o ${adaptive}.`;
+            break;
+        }
+        case 'profileScreen': {
+            const title = document.querySelector('#profileScreen h1')?.textContent || '';
+            const section1 = document.querySelectorAll('#profileScreen h2')?.[0]?.textContent || '';
+            const section2 = document.querySelectorAll('#profileScreen h2')?.[1]?.textContent || '';
+            text = `${title}. ${section1}. ${section2}.`;
+            break;
+        }
+        case 'resultsScreen': {
+            const title = document.querySelector('#resultsScreen h1')?.textContent || '';
+            const score = elements.resultScore?.textContent || '';
+            const assessment = elements.resultAssessment?.textContent || '';
+            text = `${title}. Tu puntuacion es ${score}. ${assessment}.`;
+            break;
+        }
+        case 'errorScreen': {
+            const title = document.querySelector('#errorScreen h1')?.textContent || '';
+            const message = elements.errorMessage?.textContent || '';
+            text = `${title}. ${message}.`;
+            break;
+        }
+        default:
+            return;
+    }
+
+    if (text.trim()) {
+        speakText(text);
     }
 }
 
@@ -1173,6 +1330,24 @@ function resetProfileState() {
     if (elements.startExamBtn) {
         elements.startExamBtn.disabled = true;
         elements.startExamBtn.classList.remove('pulse-animation');
+    }
+}
+
+function updateExamModeUI() {
+    const isTraditional = appState.examMode === 'tradicional';
+
+    if (elements.studentAvatar) {
+        elements.studentAvatar.textContent = isTraditional ? '' : appState.avatar;
+        elements.studentAvatar.classList.toggle('hidden', isTraditional);
+    }
+    if (elements.levelDisplay) {
+        elements.levelDisplay.classList.toggle('hidden', isTraditional);
+    }
+    if (elements.feedbackArea) {
+        elements.feedbackArea.classList.toggle('hidden', isTraditional);
+    }
+    if (elements.viewDetailsBtn) {
+        elements.viewDetailsBtn.classList.toggle('hidden', isTraditional);
     }
 }
 

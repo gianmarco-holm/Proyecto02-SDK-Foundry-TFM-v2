@@ -19,17 +19,19 @@ try:
     from app import app
     
     print("✅ Aplicación Flask importada exitosamente")
-    print("🌐 Iniciando servidor en http://0.0.0.0:5000")
-    print("   Accesible en: http://localhost:5000")
-    print("   O en: http://127.0.0.1:5000\n")
+    port = int(os.getenv("PORT", "5000"))
+
+    print(f"🌐 Iniciando servidor en http://0.0.0.0:{port}")
+    print(f"   Accesible en: http://localhost:{port}")
+    print(f"   O en: http://127.0.0.1:{port}\n")
     
     # Ejecutar el servidor
     app.run(
-        host='0.0.0.0',
-        port=5000,
+        host="0.0.0.0",
+        port=port,
         debug=False,  # Desactivar debug mode
         use_reloader=False,
-        threaded=True
+        threaded=True,
     )
     
 except Exception as e:

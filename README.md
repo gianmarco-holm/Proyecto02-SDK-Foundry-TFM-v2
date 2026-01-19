@@ -15,7 +15,7 @@ Sistema educativo que integra **Inteligencia Artificial** (Azure AI Foundry) par
 
 | Modo                 | Descripción                                                                      |
 |----------------------|----------------------------------------------------------------------------------|
-| 📘 **Tradicional**   | Examen de control con 5 preguntas fijas, sin *feedback* durante el examen          |
+| 📘 **Tradicional**   | Examen de control con preguntas fijas, sin *feedback* durante el examen            |
 | 🤖 **Adaptativo**    | Sistema inteligente que ajusta dificultad y proporciona *feedback* personalizado   |
 
 ### Características Principales
@@ -200,12 +200,44 @@ http://localhost:5000
 
 ---
 
+## ☁️ Despliegue Gratis en Render (Recomendado)
+
+### 1) Subir el repo a GitHub
+- Render despliega desde GitHub. Asegúrate de subir los cambios (sin `config/.env`).
+
+### 2) Crear el servicio en Render
+- New + → Web Service → conecta tu repo
+- Runtime: Python
+- Build Command:
+```bash
+pip install -r backend/requirements.txt
+```
+- Start Command:
+```bash
+gunicorn backend.app:app --bind 0.0.0.0:$PORT
+```
+
+### 3) Variables de entorno en Render
+Configura en "Environment":
+```
+AZURE_AI_ENDPOINT
+AZURE_AI_KEY
+AZURE_AI_DEPLOYMENT
+AZURE_AI_API_VERSION
+```
+
+### 4) Listo
+- Render te dará una URL pública para acceder al sistema.
+
+---
+
 ## 🎮 Uso del Sistema
 
 ### Flujo Principal
 
 ```sh
-1. Ingresar nombre → 2. Elegir modo → 3. Seleccionar perfil → 4. Responder → 5. Ver resultados
+Tradicional: 1. Ingresar nombre → 2. Elegir modo → 3. Responder → 4. Ver resultados
+Adaptativo:  1. Ingresar nombre → 2. Elegir modo → 3. Seleccionar perfil → 4. Responder → 5. Ver resultados
 ```
 
 ### Modelo Pedagógico (Andamiaje)
@@ -265,10 +297,56 @@ http://localhost:5000
 
 El sistema incluye un panel de accesibilidad con:
 
-- 🔊 **Lectura de texto**: Síntesis de voz para todo el contenido
+- 🔊 **Lectura de texto**: Síntesis de voz para pantallas y preguntas
 - 🔠 **Fuente dislexia**: Tipografía amigable para dislexia
 - 🌙 **Alto contraste**: Modo oscuro con alto contraste
-- ⏸️ **Ritmo pausado**: Sin temporizadores ni presión de tiempo
+- ⏸️ **Ritmo pausado**: Retrasa la interacción para dar más tiempo de lectura
+
+---
+
+## 📚 Guía rápida para juniors
+
+### 1) ¿Qué hace este proyecto?
+Es una app web que permite tomar exámenes de Historia del Perú. Tiene dos modos:
+- Tradicional: preguntas fijas, sin ayuda durante el examen.
+- Adaptativo: la IA ajusta la dificultad y da explicaciones cuando hay errores.
+
+### 2) ¿Dónde está cada parte?
+- `frontend/index.html`: estructura de pantallas y textos.
+- `frontend/styles.css`: estilos y accesibilidad.
+- `frontend/app.js`: flujo de pantallas, lógica de examen y llamadas a la API.
+- `backend/app.py`: endpoints de la API.
+- `backend/database.py`: base de datos SQLite.
+- `backend/ai_tutor.py`: lógica adaptativa y llamadas a Azure AI.
+- `data/init_db.sql`: preguntas iniciales de la base de datos.
+
+### 3) ¿Cómo corre localmente?
+```bash
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python run.py
+```
+
+### 4) ¿Cómo funciona el flujo del examen?
+1. El frontend envía el nombre a `POST /api/student/register`.
+2. Inicia el examen con `POST /api/exam/start`.
+3. Cada respuesta va a `POST /api/exam/answer`.
+4. Al terminar, se envía todo a `POST /api/exam/finish` y se muestra la nota.
+
+### 5) ¿Dónde cambiar preguntas?
+Edita `data/init_db.sql`. Luego borra `data/tfm_learning.db` para recrearla.
+
+### 6) Variables de entorno (obligatorias)
+- `AZURE_AI_ENDPOINT`
+- `AZURE_AI_KEY`
+- `AZURE_AI_DEPLOYMENT`
+- `AZURE_AI_API_VERSION`
+
+### 7) Problemas comunes
+- **No carga el frontend:** asegúrate de abrir `http://localhost:5000`.
+- **Error de Azure:** revisa `config/.env` y las variables.
+- **No hay preguntas:** revisa `data/init_db.sql`.
 
 ---
 
