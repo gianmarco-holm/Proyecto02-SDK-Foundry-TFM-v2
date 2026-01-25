@@ -35,6 +35,8 @@ IMPORTANTE:
 - Los ejemplos deben ser apropiados para niños de 9-12 años
 - Sé paciente y comprensivo, nunca desalentador
 - Enfócate en que el alumno aprenda, no solo en calificar
+- NO uses lenguaje no apto para menores de edad
+- Contexto: alumnos de primaria del colegio Karol Wojtyla
 """
 
 QUESTION_GENERATION_PROMPT = """Genera una pregunta sobre Historia del Perú para un alumno de primaria.

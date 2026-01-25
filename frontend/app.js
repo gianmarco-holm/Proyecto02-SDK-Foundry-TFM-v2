@@ -50,6 +50,7 @@ const AVATARS = {
 const appState = {
     // Datos del estudiante
     studentName: '',
+    epoca: '',
     
     // Perfil de personalización (NUEVO)
     avatar: '',
@@ -98,6 +99,7 @@ const elements = {
 
     // Welcome
     studentNameInput: document.getElementById('studentName'),
+    periodGrid: document.getElementById('periodGrid'),
     continueBtn: document.getElementById('continueBtn'),
 
     // Mode
@@ -191,6 +193,7 @@ function initializeEventListeners() {
     elements.studentNameInput.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') handleContinueClick();
     });
+    initializePeriodSelection();
 
     // Mode Selection
     elements.traditionalCard.querySelector('.btn').addEventListener('click', () => selectExamMode('tradicional'));
@@ -236,13 +239,21 @@ function initializeEventListeners() {
 
 function handleContinueClick() {
     const name = elements.studentNameInput.value.trim();
+    const selected = document.querySelector('input[name="period"]:checked');
+    const selectFallback = document.getElementById('periodSelect');
+    const epoca = selected ? selected.value : (selectFallback ? selectFallback.value : '');
 
     if (!name || name.length < 3) {
         showError('El nombre debe tener al menos 3 caracteres');
         return;
     }
+    if (!epoca) {
+        showError('Debes elegir una época del Perú');
+        return;
+    }
 
     appState.studentName = name;
+    appState.epoca = epoca;
     registerStudent(name);
 }
 
@@ -312,7 +323,8 @@ async function startExam() {
 
         const requestBody = {
             student_name: appState.studentName,
-            exam_mode: appState.examMode
+            exam_mode: appState.examMode,
+            epoca: appState.epoca
         };
 
         if (appState.examMode === 'adaptativo') {
@@ -329,7 +341,7 @@ async function startExam() {
         if (!response.ok) throw new Error('Error al iniciar examen');
 
         const data = await response.json();
-        appState.totalQuestions = data.total_questions || 5;  // Fallback a 5 si no viene
+        appState.totalQuestions = data.total_questions || 10;  // Fallback a 10 si no viene
         appState.currentAttempt = 1;  // Resetear intentos al iniciar
 
         console.log('✅ Examen iniciado:', {
@@ -679,7 +691,7 @@ function handleNextQuestion() {
 async function finishExam() {
     try {
         // Asegurar que tenemos valores válidos
-        const totalQuestions = appState.totalQuestions || 5;
+        const totalQuestions = appState.totalQuestions || 10;
         const correctAnswers = appState.correctAnswers || 0;
         
         console.log('📊 Finalizando examen:', {
@@ -726,7 +738,7 @@ async function finishExam() {
 
 function displayResults(data) {
     // Proteger contra división por cero
-    const total = data.total_questions || appState.totalQuestions || 5;
+    const total = data.total_questions || appState.totalQuestions || 10;
     const correct = data.correct_answers || 0;
     const percentage = total > 0 ? ((correct / total) * 100).toFixed(2) : '0.00';
 
@@ -869,7 +881,9 @@ function goBackToWelcome() {
     resetExamState();
     resetProfileState();
     elements.studentNameInput.value = '';
+    resetPeriodSelection();
     appState.studentName = '';
+    appState.epoca = '';
     appState.examInProgress = false;
     showScreen('welcomeScreen');
 }
@@ -996,6 +1010,47 @@ function speakText(text) {
     }
 }
 
+// ============================================
+// SELECCION DE EPOCA
+// ============================================
+
+function initializePeriodSelection() {
+    const cards = document.querySelectorAll('.period-card');
+    cards.forEach(card => {
+        const input = card.querySelector('input[type="radio"]');
+        if (!input) return;
+
+        card.addEventListener('click', () => {
+            input.checked = true;
+            setSelectedPeriod(card, input.value);
+        });
+
+        input.addEventListener('change', () => {
+            if (input.checked) {
+                setSelectedPeriod(card, input.value);
+            }
+        });
+    });
+}
+
+function setSelectedPeriod(selectedCard, value) {
+    document.querySelectorAll('.period-card').forEach(card => {
+        const isSelected = card === selectedCard;
+        card.classList.toggle('selected', isSelected);
+        card.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+    });
+    appState.epoca = value;
+}
+
+function resetPeriodSelection() {
+    document.querySelectorAll('.period-card').forEach(card => {
+        card.classList.remove('selected');
+        card.setAttribute('aria-checked', 'false');
+        const input = card.querySelector('input[type="radio"]');
+        if (input) input.checked = false;
+    });
+}
+
 function getActiveScreenId() {
     const active = document.querySelector('.screen.active');
     return active ? active.id : '';
@@ -1018,7 +1073,8 @@ function speakScreenContent(screenId) {
             const title = document.querySelector('#welcomeScreen h1')?.textContent || '';
             const subtitle = document.querySelector('#welcomeScreen h2')?.textContent || '';
             const prompt = document.querySelector('#welcomeScreen label[for="studentName"]')?.textContent || '';
-            text = `${title}. ${subtitle}. ${prompt}.`;
+            const periodPrompt = document.querySelector('#periodLabel')?.textContent || '';
+            text = `${title}. ${subtitle}. ${prompt}. ${periodPrompt}.`;
             break;
         }
         case 'modeScreen': {

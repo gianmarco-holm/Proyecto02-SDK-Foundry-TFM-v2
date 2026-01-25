@@ -12,6 +12,8 @@ Esto permite investigación científica comparable en TFM.
 
 import json
 import os
+import random
+import time
 from typing import Dict, List, Optional, Tuple
 from datetime import datetime
 from pathlib import Path
@@ -24,6 +26,7 @@ from openai import AzureOpenAI
 # Importaciones relativas vs absolutas
 try:
     from .database import Database
+    from .ai_config import build_generation_params
     from .prompts import (
         SYSTEM_PROMPT,
         FEEDBACK_TEMPLATES,
@@ -33,6 +36,7 @@ try:
     )
 except ImportError:
     from database import Database
+    from ai_config import build_generation_params
     from prompts import (
         SYSTEM_PROMPT,
         FEEDBACK_TEMPLATES,
@@ -50,12 +54,13 @@ class AdaptiveAITutor:
     La IA decide dificultad y explica, nunca genera preguntas.
     """
 
-    def __init__(self):
+    def __init__(self, epoca: str = None):
         """Inicializa el tutor con Azure OpenAI y BD."""
         self.endpoint = os.getenv("AZURE_AI_ENDPOINT")
         self.api_key = os.getenv("AZURE_AI_KEY")
         self.deployment = os.getenv("AZURE_AI_DEPLOYMENT", "tfm-v1-imp")
         self.api_version = os.getenv("AZURE_AI_API_VERSION", "2024-12-01-preview")
+        self.epoca = epoca
 
         # Debug de credenciales
         print(
@@ -88,6 +93,8 @@ class AdaptiveAITutor:
         self.questions_asked = 0
         self.last_question = None
         self.topics_covered = []
+        self._base_pool = self.db.get_all_questions(epoca=self.epoca)
+        self.question_pool = self._build_question_pool()
 
     def reset_student_session(self):
         """Reinicia la sesión del estudiante."""
@@ -96,6 +103,14 @@ class AdaptiveAITutor:
         self.questions_asked = 0
         self.last_question = None
         self.topics_covered = []
+        self._base_pool = self.db.get_all_questions(epoca=self.epoca)
+        self.question_pool = self._build_question_pool()
+
+    def _build_question_pool(self) -> list:
+        """Crea un pool aleatorio de hasta 10 preguntas para el examen."""
+        if len(self._base_pool) <= 10:
+            return list(self._base_pool)
+        return random.sample(self._base_pool, 10)
 
     # ==================== MODELO ADAPTATIVO ====================
 
@@ -105,20 +120,30 @@ class AdaptiveAITutor:
 
         La IA NOT genera preguntas, solo las selecciona de la BD.
         """
-        # Obtener pregunta aleatoria del nivel actual
-        question = self.db.get_question_by_difficulty_and_topic(self.current_difficulty)
+        if not self.question_pool:
+            return None
 
-        if not question:
-            # Si no hay pregunta del nivel exacto, buscar cercano
+        # Filtrar por dificultad dentro del pool
+        candidates = [
+            q for q in self.question_pool if q["dificultad"] == self.current_difficulty
+        ]
+
+        if not candidates:
+            # Si no hay del nivel exacto, buscar cercano
             for delta in [1, -1, 2, -2]:
                 alt_diff = max(1, min(10, self.current_difficulty + delta))
-                question = self.db.get_question_by_difficulty_and_topic(alt_diff)
-                if question:
+                candidates = [
+                    q for q in self.question_pool if q["dificultad"] == alt_diff
+                ]
+                if candidates:
                     break
 
-        if not question:
-            # Fallback: pregunta más fácil
-            question = self.db.get_question_by_difficulty_and_topic(1)
+        if not candidates:
+            # Fallback: usar cualquiera del pool
+            candidates = list(self.question_pool)
+
+        question = random.choice(candidates)
+        self.question_pool = [q for q in self.question_pool if q["id"] != question["id"]]
 
         self.last_question = question
         self.questions_asked += 1
@@ -267,6 +292,8 @@ class AdaptiveAITutor:
 - Usar bullet points o listas
 - Repetir la pregunta textualmente
 - Ser frío o impersonal
+- Usar lenguaje no apto para menores de edad
+- Salir del contexto de alumnos de primaria del colegio Karol Wojtyla
 ═══════════════════════════════════════════════════════
 
 Ahora escribe el feedback PERSONALIZADO para este {avatar} {avatar_name} de nivel {level_name} con estilo {style_display}:"""
@@ -278,21 +305,26 @@ Ahora escribe el feedback PERSONALIZADO para este {avatar} {avatar_name} de nive
                 "ai_used": False,
                 "prompt": prompt,
                 "tokens": 0,
+                "latency_ms": 0,
             }
 
         try:
+            start_time = time.perf_counter()
             response = self.client.chat.completions.create(
                 messages=[
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": prompt},
                 ],
                 model=self.deployment,
-                max_tokens=500,  # Aumentado para estilos detallados
-                temperature=0.8,  # Un poco más creativo para personalización
+                **build_generation_params(
+                    max_tokens=500,  # Aumentado para estilos detallados
+                    temperature=0.8,  # Un poco más creativo para personalización
+                ),
             )
 
             explanation = response.choices[0].message.content
             tokens_used = response.usage.total_tokens if response.usage else 0
+            latency_ms = int((time.perf_counter() - start_time) * 1000)
 
             print(f"🤖 RESPUESTA IA (tokens: {tokens_used}):")
             print(f"   {explanation[:200]}...")
@@ -305,6 +337,7 @@ Ahora escribe el feedback PERSONALIZADO para este {avatar} {avatar_name} de nive
                 "ai_used": True,
                 "prompt": prompt,
                 "tokens": tokens_used,
+                "latency_ms": latency_ms,
             }
 
         except Exception as e:
@@ -314,6 +347,7 @@ Ahora escribe el feedback PERSONALIZADO para este {avatar} {avatar_name} de nive
                 "ai_used": False,
                 "prompt": prompt,
                 "tokens": 0,
+                "latency_ms": 0,
             }
 
     def _local_explanation(
@@ -428,13 +462,15 @@ FORMATO DE RESPUESTA (usa exactamente esta estructura):
 
 🌟 [Mensaje motivador final]
 
-REGLAS:
+        REGLAS:
 - Lenguaje simple para niños
 - Máximo 5 oraciones en total
 - Sé cálido y cercano
 - Usa español peruano
 - NO uses palabras difíciles
-- NO hagas que se sienta mal por sus errores"""
+- NO hagas que se sienta mal por sus errores
+- NO uses lenguaje no apto para menores de edad
+- Contexto: alumnos de primaria del colegio Karol Wojtyla"""
 
         if not self.client:
             # Fallback si Azure no está disponible
@@ -447,6 +483,7 @@ REGLAS:
             )
 
         try:
+            start_time = time.perf_counter()
             response = self.client.chat.completions.create(
                 messages=[
                     {
@@ -456,12 +493,15 @@ REGLAS:
                     {"role": "user", "content": prompt},
                 ],
                 model=self.deployment,
-                max_tokens=400,
-                temperature=0.8,
+                **build_generation_params(
+                    max_tokens=400,
+                    temperature=0.8,
+                ),
             )
 
             ai_message = response.choices[0].message.content
             tokens_used = response.usage.total_tokens if response.usage else 0
+            latency_ms = int((time.perf_counter() - start_time) * 1000)
 
             return {
                 "ai_message": ai_message,
@@ -469,6 +509,7 @@ REGLAS:
                 "performance_summary": json.dumps(performance_summary),
                 "tokens_used": tokens_used,
                 "ai_used": True,
+                "latency_ms": latency_ms,
             }
 
         except Exception as e:
@@ -537,16 +578,25 @@ class TraditionalExamGenerator:
     Las preguntas NO se repiten en un examen.
     """
 
-    def __init__(self):
+    def __init__(self, epoca: str = None):
         """Inicializa con acceso a BD."""
         self.db = Database()
-        self.all_questions = self.db.get_all_questions()
+        self.epoca = epoca
+        self.all_questions = self.db.get_all_questions(epoca=self.epoca)
         self.current_index = 0
+        self.selected_questions = self._select_exam_questions()
 
     def reset(self):
         """Reinicia el contador de preguntas."""
         self.current_index = 0
-        self.all_questions = self.db.get_all_questions()
+        self.all_questions = self.db.get_all_questions(epoca=self.epoca)
+        self.selected_questions = self._select_exam_questions()
+
+    def _select_exam_questions(self) -> list:
+        """Selecciona preguntas aleatorias para el examen tradicional."""
+        if len(self.all_questions) <= 10:
+            return list(self.all_questions)
+        return random.sample(self.all_questions, 10)
 
     def get_next_question(self) -> Optional[Dict]:
         """
@@ -554,12 +604,15 @@ class TraditionalExamGenerator:
 
         RAG LIGHT: Todas las preguntas vienen de SQLite.
         El orden es siempre el mismo (NO adaptativo).
-        Límite: 5 preguntas para testing
+        Límite: 10 preguntas para examen tradicional
         """
-        if self.current_index >= len(self.all_questions) or self.current_index >= 5:
+        if (
+            self.current_index >= len(self.selected_questions)
+            or self.current_index >= 10
+        ):
             return None
 
-        question = self.all_questions[self.current_index]
+        question = self.selected_questions[self.current_index]
         self.current_index += 1
 
         return {
@@ -574,14 +627,14 @@ class TraditionalExamGenerator:
 
     def has_next_question(self) -> bool:
         """Verifica si hay más preguntas."""
-        return self.current_index < len(self.all_questions) and self.current_index < 5
+        return (
+            self.current_index < len(self.selected_questions)
+            and self.current_index < 10
+        )
 
-    @staticmethod
-    def get_total_questions() -> int:
+    def get_total_questions(self) -> int:
         """Obtiene el total de preguntas en el examen tradicional."""
-        db = Database()
-        total = len(db.get_all_questions())
-        return min(total, 5)  # Máximo 5 preguntas
+        return min(len(self.selected_questions), 10)
 
 
 if __name__ == "__main__":

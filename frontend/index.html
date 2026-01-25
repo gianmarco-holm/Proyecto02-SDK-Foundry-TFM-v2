@@ -52,6 +52,31 @@
                     <small>* Mínimo 3 caracteres</small>
                 </div>
 
+                <div class="form-group">
+                    <label id="periodLabel">¿Qué época del Perú quieres evaluar?</label>
+                    <div class="period-grid" id="periodGrid" role="radiogroup" aria-labelledby="periodLabel">
+                        <label class="period-card" data-epoch="antiguo" role="radio" aria-checked="false">
+                            <input type="radio" name="period" value="antiguo" />
+                            <span class="period-emoji">🏛️</span>
+                            <span class="period-title">Perú Antiguo</span>
+                            <span class="period-desc">Culturas preincas e Incas</span>
+                        </label>
+                        <label class="period-card" data-epoch="virreinal" role="radio" aria-checked="false">
+                            <input type="radio" name="period" value="virreinal" />
+                            <span class="period-emoji">⛪</span>
+                            <span class="period-title">Perú Virreinal</span>
+                            <span class="period-desc">Colonia y Virreinato</span>
+                        </label>
+                        <label class="period-card" data-epoch="republicano" role="radio" aria-checked="false">
+                            <input type="radio" name="period" value="republicano" />
+                            <span class="period-emoji">🇵🇪</span>
+                            <span class="period-title">Perú Republicano</span>
+                            <span class="period-desc">Independencia y República</span>
+                        </label>
+                    </div>
+                    <small>* Debes elegir una época</small>
+                </div>
+
                 <button id="continueBtn" class="btn btn-primary btn-large">
                     Continuar →
                 </button>

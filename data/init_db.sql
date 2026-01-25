@@ -50,6 +50,7 @@ CREATE INDEX IF NOT EXISTS idx_answers_exam_id ON answers(exam_id);
 
 CREATE TABLE IF NOT EXISTS questions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    epoca TEXT NOT NULL,
     tema TEXT NOT NULL,
     dificultad INTEGER NOT NULL CHECK(dificultad BETWEEN 1 AND 10),
     pregunta TEXT NOT NULL,
@@ -64,37 +65,75 @@ CREATE TABLE IF NOT EXISTS questions (
 
 CREATE INDEX IF NOT EXISTS idx_questions_dificultad ON questions(dificultad);
 CREATE INDEX IF NOT EXISTS idx_questions_tema ON questions(tema);
+CREATE INDEX IF NOT EXISTS idx_questions_epoca ON questions(epoca);
 
 -- ============================================================================
--- INSERTAR 20+ PREGUNTAS CONTROLADAS DE HISTORIA DEL PERÚ
+-- INSERTAR 60 PREGUNTAS CONTROLADAS POR EPOCA (20 POR EPOCA)
 -- ============================================================================
 
--- NIVEL FÁCIL (Dificultad 1-3)
-INSERT OR IGNORE INTO questions (tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, correcta, justificacion) VALUES
-('Incas', 1, '¿En qué país vivieron los incas?', 'Perú', 'Chile', 'Colombia', 'Argentina', 'A', 'Los incas fue una civilización que se desarrolló en el territorio que hoy es Perú.'),
-('Incas', 2, '¿Cuál fue la capital del imperio inca?', 'Lima', 'Cusco', 'Arequipa', 'Trujillo', 'B', 'Cusco fue la capital del imperio inca, ubicada en las montañas de Perú.'),
-('Incas', 2, '¿Cuál es el nombre del emperador inca más famoso?', 'Atahualpa', 'Pachacútec', 'Tupac Amaru', 'Huayna Cápac', 'B', 'Pachacútec fue un gran emperador que expandió el imperio inca.'),
-('Conquista', 1, '¿De qué país vinieron los conquistadores?', 'España', 'Portugal', 'Italia', 'Francia', 'A', 'Los conquistadores españoles llegaron a América y Perú en el siglo XVI.'),
-('Conquista', 2, '¿Cuál fue el año en que comenzó la conquista de Perú?', '1400', '1532', '1821', '1750', 'B', 'En 1532 los españoles bajo Pizarro comenzaron la conquista del Perú.'),
-('Conquista', 2, '¿Quién fue el principal conquistador de Perú?', 'Cristóbal Colón', 'Francisco Pizarro', 'Hernán Cortés', 'Diego de Almagro', 'B', 'Francisco Pizarro fue quien encabezó la conquista del imperio inca.'),
-('Independencia', 1, '¿En qué siglo se independizó Perú de España?', 'Siglo XVI', 'Siglo XVII', 'Siglo XVIII', 'Siglo XIX', 'D', 'Perú se independizó de España en el siglo XIX, en 1821.'),
-('Independencia', 2, '¿En qué año se declaró la independencia de Perú?', '1821', '1810', '1880', '1900', 'A', 'Perú declaró su independencia el 28 de julio de 1821.'),
-('Incas', 3, '¿Cuál era la función principal del emperador inca llamado Sapa Inca?', 'Comerciante', 'Sacerdote', 'Gobernante supremo', 'Guerrero común', 'C', 'El Sapa Inca era el gobernante supremo y tenía poder absoluto sobre todo el imperio.'),
+INSERT OR IGNORE INTO questions (epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, correcta, justificacion) VALUES
+-- PERU ANTIGUO (20)
+('antiguo', 'Incas', 2, '¿Cuál fue la capital del Imperio Inca?', 'Cusco', 'Lima', 'Arequipa', 'Trujillo', 'A', 'Cusco fue la capital del Imperio Inca.'),
+('antiguo', 'Incas', 1, '¿Qué idioma hablaban principalmente los incas?', 'Quechua', 'Aymara', 'Guaraní', 'Mapudungun', 'A', 'El quechua fue la lengua principal.'),
+('antiguo', 'Incas', 2, '¿Cómo se llamó el imperio de los incas?', 'Tahuantinsuyo', 'Virreinato', 'República', 'Colonia', 'A', 'El imperio inca se llamó Tahuantinsuyo.'),
+('antiguo', 'Incas', 2, '¿Qué sistema de nudos usaban para contar?', 'Quipus', 'Mapas', 'Libros', 'Cartas', 'A', 'Los quipus servían para registrar números.'),
+('antiguo', 'Incas', 2, '¿Cómo se llamaba la red de caminos inca?', 'Qhapaq Ñan', 'Camino Real', 'Ruta del Sol', 'Ruta Inca', 'A', 'El Qhapaq Ñan conectaba el imperio.'),
+('antiguo', 'Incas', 2, '¿Qué famosa ciudadela inca está en Cusco?', 'Machu Picchu', 'Chan Chan', 'Caral', 'Nazca', 'A', 'Machu Picchu es una ciudadela inca.'),
+('antiguo', 'Incas', 1, '¿Cómo se llamaba el dios del sol inca?', 'Inti', 'Pachamama', 'Viracocha', 'Illapa', 'A', 'Inti era el dios del sol.'),
+('antiguo', 'Incas', 3, '¿Quién era el gobernante del imperio?', 'Sapa Inca', 'Virrey', 'Presidente', 'Alcalde', 'A', 'El Sapa Inca era el gobernante.'),
+('antiguo', 'Incas', 3, '¿Cómo se llamaba el grupo familiar en los Andes?', 'Ayllu', 'Cabildo', 'Virreinato', 'República', 'A', 'El ayllu era la unidad familiar.'),
+('antiguo', 'Incas', 3, '¿Cómo se llamaban los mensajeros incas?', 'Chasquis', 'Virreyes', 'Capitanes', 'Cronistas', 'A', 'Los chasquis llevaban mensajes.'),
+('antiguo', 'Culturas', 4, '¿Cuál es una de las ciudades más antiguas de América en Perú?', 'Caral', 'Cusco', 'Lima', 'Piura', 'A', 'Caral es una de las ciudades más antiguas.'),
+('antiguo', 'Culturas', 4, '¿Qué cultura es famosa por sus cabezas clavas?', 'Chavín', 'Nazca', 'Mochica', 'Wari', 'A', 'Chavín dejó esculturas de cabezas clavas.'),
+('antiguo', 'Culturas', 3, '¿Qué cultura hizo las Líneas de Nazca?', 'Nazca', 'Mochica', 'Inca', 'Wari', 'A', 'Las Líneas de Nazca fueron hechas por esa cultura.'),
+('antiguo', 'Culturas', 3, '¿Qué cultura destacó por su cerámica?', 'Mochica', 'Chavín', 'Inca', 'Paracas', 'A', 'Los mochicas son conocidos por su cerámica.'),
+('antiguo', 'Incas', 3, '¿Cómo se llama la agricultura en terrazas?', 'Andenes', 'Canales', 'Puentes', 'Ríos', 'A', 'Los andenes ayudaban a cultivar en los cerros.'),
+('antiguo', 'Incas', 2, '¿Qué animal andino se usaba para cargar?', 'Llama', 'Caballo', 'Vaca', 'Cerdo', 'A', 'La llama era un animal de carga.'),
+('antiguo', 'Incas', 2, '¿Qué animal da lana fina en los Andes?', 'Alpaca', 'Perro', 'Gato', 'Conejo', 'A', 'La alpaca da lana muy fina.'),
+('antiguo', 'Culturas', 4, '¿Qué cultura se desarrolló cerca del lago Titicaca?', 'Tiahuanaco', 'Nazca', 'Chimú', 'Inca', 'A', 'Tiahuanaco estuvo cerca del Titicaca.'),
+('antiguo', 'Culturas', 4, '¿Dónde se desarrolló la cultura Wari?', 'Ayacucho', 'Piura', 'Tacna', 'Iquitos', 'A', 'La cultura Wari se desarrolló en Ayacucho.'),
+('antiguo', 'Incas', 2, '¿Qué alimento era muy importante para los incas?', 'Papa', 'Trigo', 'Arroz', 'Maíz dulce', 'A', 'La papa fue base de su alimentación.'),
 
--- NIVEL MEDIO (Dificultad 4-6)
-('Incas', 4, '¿Cuál fue la red de caminos que conectaba el imperio inca?', 'Ruta de la Seda', 'Camino Real', 'Sistema de Quipus', 'Red Inca', 'B', 'El Camino Real (o Qhapaq Ñan) fue la red de caminos que conectaba el vasto imperio inca.'),
-('Incas', 4, '¿Qué sistema de escritura utilizaban los incas?', 'Alfabeto latino', 'Jeroglíficos', 'Quipus', 'Símbolos mayas', 'C', 'Los quipus eran nudos en cuerdas que utilizaban los incas para registrar información.'),
-('Incas', 5, '¿Cuál era la principal religión de los incas?', 'Cristianismo', 'Islamismo', 'Adoración del sol (Inti)', 'Budismo', 'C', 'Los incas adoraban al sol, llamado Inti, como su dios principal.'),
-('Conquista', 4, '¿Cuál fue una de las principales razones por la que los conquistadores ganaron a los incas?', 'Tenían mejores armas', 'Había división en el imperio inca', 'Tenían caballos', 'Todas las anteriores', 'D', 'La combinación de armas superiores, conflictos internos y enfermedades ayudó a los conquistadores.'),
-('Conquista', 5, '¿Qué enfermedad europea fue devastadora para los incas?', 'Gripe común', 'Viruela', 'Tuberculosis', 'Cólera', 'B', 'La viruela y otras enfermedades europeas mataron a millones de indígenas americanos.'),
-('Independencia', 4, '¿Cuál fue uno de los líderes principales de la independencia peruana?', 'Tupac Amaru II', 'José de San Martín', 'Miguel Grau', 'Ramón Castilla', 'B', 'José de San Martín fue un militar clave que liberó al Perú de la dominación española.'),
-('Independencia', 5, '¿Durante qué período estuvo Perú bajo el dominio español?', '200 años', '250 años', '300 años', '150 años', 'C', 'El Perú estuvo bajo dominio español aproximadamente 300 años (1532-1821).'),
-('Incas', 6, '¿Cuál era el tributo principal que los pueblos sometidos debían pagar al imperio inca?', 'Oro puro', 'Trabajo y servicio militar', 'Alimentos y telas', 'Esclavos', 'B', 'El sistema de tributos incas se basaba en el trabajo obligatorio llamado Mita.'),
+-- PERU VIRREINAL (20)
+('virreinal', 'Virreinato', 1, '¿Cuál fue la capital del Virreinato del Perú?', 'Lima', 'Cusco', 'Arequipa', 'Puno', 'A', 'Lima fue la capital del Virreinato.'),
+('virreinal', 'Virreinato', 2, '¿Cómo se llamaba el representante del rey?', 'Virrey', 'Presidente', 'Sapa Inca', 'Alcalde', 'A', 'El virrey gobernaba en nombre del rey.'),
+('virreinal', 'Virreinato', 3, '¿Qué era la Real Audiencia?', 'Un tribunal', 'Un mercado', 'Un ejército', 'Un puerto', 'A', 'La Audiencia era un tribunal de justicia.'),
+('virreinal', 'Virreinato', 3, '¿Cómo se llamaba el gobierno local en la ciudad?', 'Cabildo', 'Ayllu', 'Congreso', 'Ministerio', 'A', 'El cabildo era el gobierno municipal.'),
+('virreinal', 'Economia', 3, '¿Cómo se llamó el sistema de trabajo obligatorio indígena?', 'Mita', 'Voto', 'Mitin', 'Ruta', 'A', 'La mita fue trabajo obligatorio.'),
+('virreinal', 'Economia', 2, '¿Qué metal se extraía mucho en la colonia?', 'Plata', 'Oro', 'Cobre', 'Hierro', 'A', 'La plata fue muy importante.'),
+('virreinal', 'Religion', 1, '¿Qué religión se difundió en el Virreinato?', 'Católica', 'Budista', 'Hindú', 'Musulmana', 'A', 'La religión católica fue la principal.'),
+('virreinal', 'Sociedad', 2, '¿Cómo se llamaban los hijos de españoles nacidos en América?', 'Criollos', 'Incas', 'Virreyes', 'Ayllus', 'A', 'Los criollos eran españoles nacidos en América.'),
+('virreinal', 'Sociedad', 2, '¿Cómo se llamaba la mezcla de culturas?', 'Mestizaje', 'Reinado', 'Virreinato', 'Ayllu', 'A', 'La mezcla se llama mestizaje.'),
+('virreinal', 'Economia', 2, '¿Cuál fue el puerto principal del Virreinato?', 'Callao', 'Paita', 'Mollendo', 'Ilo', 'A', 'El Callao fue el puerto principal.'),
+('virreinal', 'Cultura', 4, '¿Cuál fue la primera universidad de América?', 'San Marcos', 'San Antonio', 'San Pedro', 'San Juan', 'A', 'San Marcos es la universidad más antigua.'),
+('virreinal', 'Economia', 3, '¿Qué producto se cultivaba en las haciendas?', 'Caña de azúcar', 'Trigo', 'Soja', 'Café', 'A', 'La caña de azúcar fue importante.'),
+('virreinal', 'Religion', 2, '¿Quiénes enseñaban la religión a los indígenas?', 'Misioneros', 'Soldados', 'Mercaderes', 'Ministros', 'A', 'Los misioneros enseñaban la religión.'),
+('virreinal', 'Idioma', 1, '¿Qué idioma se impuso como principal?', 'Español', 'Quechua', 'Aymara', 'Guaraní', 'A', 'El español fue el idioma principal.'),
+('virreinal', 'Economia', 2, '¿Cómo llegaban productos desde España?', 'Barcos', 'Trenes', 'Aviones', 'Bicicletas', 'A', 'Los barcos traían productos.'),
+('virreinal', 'Sociedad', 3, '¿Cómo se llamó a la población indígena?', 'Indígenas', 'Criollos', 'Virreyes', 'Conquistadores', 'A', 'Se les llamaba indígenas.'),
+('virreinal', 'Virreinato', 3, '¿Qué era el Virreinato del Perú?', 'Un territorio de España en América', 'Un país independiente', 'Un reino inca', 'Un municipio', 'A', 'Era una colonia española.'),
+('virreinal', 'Cultura', 3, '¿Dónde estaba el Palacio del Virrey?', 'Lima', 'Cusco', 'Trujillo', 'Piura', 'A', 'El Palacio del Virrey estaba en Lima.'),
+('virreinal', 'Religion', 2, '¿Qué fiesta religiosa era muy importante?', 'Semana Santa', 'Carnaval', 'Halloween', 'Navidad andina', 'A', 'Semana Santa fue una fiesta central.'),
+('virreinal', 'Economia', 2, '¿Qué trabajo era común en las minas?', 'Minería', 'Pesca', 'Textiles', 'Turismo', 'A', 'La minería fue clave en el Virreinato.'),
 
--- NIVEL DIFÍCIL (Dificultad 7-10)
-('Incas', 7, '¿Cuál fue la Guerra de Sucesión Inca que debilitó el imperio antes de la conquista?', 'Entre Huayna Cápac y Pachacútec', 'Entre Atahualpa y Huáscar', 'Entre Tupac Amaru y Huanca Cápac', 'Entre Manco Inca y Francisco Pizarro', 'B', 'La guerra civil entre los hermanos Atahualpa y Huáscar debilitó gravemente al imperio inca.'),
-('Incas', 8, '¿Qué provincia inca fue la más grande territorialmente?', 'Chinchaysuyu', 'Antisuyu', 'Collasuyu', 'Kuntisuyu', 'A', 'Chinchaysuyu era la provincia más grande del imperio inca, ubicada al norte.'),
-('Conquista', 7, '¿Cuál fue el principal conflicto entre Francisco Pizarro y Diego de Almagro?', 'Disputa por el oro conquistado', 'División territorial del Perú', 'Rivalidad personal', 'Todas las anteriores', 'D', 'Pizarro y Almagro tuvieron conflictos por el control territorial y los recursos del Perú.'),
-('Independencia', 6, '¿Qué movimiento indígena ocurrió antes de la independencia formal en 1821?', 'Rebelión de Tupac Amaru II', 'Guerra de los Tres Años', 'Batalla de Ayacucho', 'Revolución de Pumacahua', 'A', 'Tupac Amaru II lideró una rebelión indígena en 1780-1781 contra el dominio español.'),
-('Historia general', 8, '¿En qué período el Perú experimentó mayor estabilidad política después de la independencia?', 'República Aristocrática', 'Período de Guano', 'Era de Castilla', 'Siglo XX temprano', 'C', 'El período bajo Ramón Castilla (1844-1862) brindó mayor estabilidad política y económica.'),
-('Incas', 9, '¿Cuál era la elite gobernante inca compuesta principalmente por?', 'Comerciantes ricos', 'Familia real y nobleza', 'Sacerdotes solamente', 'Guerreros elegidos', 'B', 'La nobleza inca (Orejones) estaba compuesta principalmente por la familia real y sus parientes.');
+-- PERU REPUBLICANO (20)
+('republicano', 'Independencia', 1, '¿En qué fecha se celebra la independencia del Perú?', '28 de julio', '7 de junio', '9 de diciembre', '1 de mayo', 'A', 'Se celebra el 28 de julio.'),
+('republicano', 'Independencia', 2, '¿Quién proclamó la independencia en Lima?', 'José de San Martín', 'Simón Bolívar', 'Miguel Grau', 'Ramón Castilla', 'A', 'San Martín proclamó la independencia.'),
+('republicano', 'Independencia', 2, '¿Qué batalla selló la independencia del Perú?', 'Ayacucho', 'Junín', 'Arica', 'Miraflores', 'A', 'Ayacucho selló la independencia.'),
+('republicano', 'Independencia', 3, '¿Qué libertador ayudó a terminar la independencia?', 'Simón Bolívar', 'Francisco Pizarro', 'Atahualpa', 'Virrey Abascal', 'A', 'Bolívar apoyó la independencia.'),
+('republicano', 'Simbolos', 1, '¿De qué colores es la bandera del Perú?', 'Rojo y blanco', 'Azul y blanco', 'Verde y blanco', 'Amarillo y rojo', 'A', 'La bandera es roja y blanca.'),
+('republicano', 'Simbolos', 2, '¿Cómo se llama la canción patria del Perú?', 'Himno Nacional', 'Marcha real', 'Canción del inca', 'Himno del sol', 'A', 'La canción patria es el Himno Nacional.'),
+('republicano', 'Historia', 3, '¿Quién fue Miguel Grau?', 'Un héroe naval', 'Un virrey', 'Un inca', 'Un rey', 'A', 'Miguel Grau es héroe naval del Perú.'),
+('republicano', 'Historia', 3, '¿Con qué país fue la Guerra del Pacífico?', 'Chile', 'Brasil', 'Ecuador', 'Argentina', 'A', 'La Guerra del Pacífico fue contra Chile.'),
+('republicano', 'Republica', 2, '¿Qué es una república?', 'Un país con autoridades elegidas', 'Un reino con rey', 'Un imperio inca', 'Un virreinato', 'A', 'En una república se eligen autoridades.'),
+('republicano', 'Geografia', 1, '¿Cuál es la capital del Perú?', 'Lima', 'Cusco', 'Arequipa', 'Piura', 'A', 'La capital del Perú es Lima.'),
+('republicano', 'Simbolos', 3, '¿Qué animal aparece en el escudo del Perú?', 'Vicuña', 'Llama', 'Cóndor', 'Jaguar', 'A', 'La vicuña aparece en el escudo.'),
+('republicano', 'Economia', 3, '¿Qué recurso dio riqueza al Perú en el siglo XIX?', 'Guano', 'Petróleo', 'Oro', 'Café', 'A', 'El guano fue muy importante.'),
+('republicano', 'Historia', 4, '¿Qué presidente abolió la esclavitud en el Perú?', 'Ramón Castilla', 'José de la Riva Agüero', 'José de San Martín', 'Miguel Grau', 'A', 'Ramón Castilla abolió la esclavitud.'),
+('republicano', 'Fiestas', 1, '¿Cómo se llaman las fiestas de julio?', 'Fiestas Patrias', 'Carnavales', 'Fiesta del Sol', 'Semana Santa', 'A', 'En julio se celebran las Fiestas Patrias.'),
+('republicano', 'Republica', 3, '¿Qué institución hace las leyes en el Perú?', 'Congreso', 'Ayllu', 'Virreinato', 'Cabildo', 'A', 'El Congreso crea las leyes.'),
+('republicano', 'Republica', 3, '¿Qué significa democracia?', 'Que el pueblo elige', 'Que manda un rey', 'Que manda un virrey', 'Que manda un inca', 'A', 'En democracia el pueblo elige.'),
+('republicano', 'Geografia', 3, '¿Qué río atraviesa la ciudad de Lima?', 'Rímac', 'Amazonas', 'Mantaro', 'Titicaca', 'A', 'El río Rímac atraviesa Lima.'),
+('republicano', 'Simbolos', 2, '¿Qué símbolo patrio es una canción?', 'Himno Nacional', 'Bandera', 'Escudo', 'Flor', 'A', 'El himno es un símbolo patrio.'),
+('republicano', 'Geografia', 2, '¿Cómo se llama la ciudad conocida como la Ciudad Blanca?', 'Arequipa', 'Tacna', 'Piura', 'Puno', 'A', 'Arequipa es la Ciudad Blanca.'),
+('republicano', 'Historia', 2, '¿Qué héroe peruano es conocido como el Caballero de los Mares?', 'Miguel Grau', 'José Olaya', 'Francisco Bolognesi', 'Andrés A. Cáceres', 'A', 'Miguel Grau es el Caballero de los Mares.');

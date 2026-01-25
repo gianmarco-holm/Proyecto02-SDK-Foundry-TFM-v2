@@ -18,6 +18,15 @@ Sistema educativo que integra **Inteligencia Artificial** (Azure AI Foundry) par
 | 📘 **Tradicional**   | Examen de control con preguntas fijas, sin *feedback* durante el examen            |
 | 🤖 **Adaptativo**    | Sistema inteligente que ajusta dificultad y proporciona *feedback* personalizado   |
 
+### Selección de Época
+
+Antes de iniciar el examen, el estudiante elige la época:
+- Perú Antiguo
+- Perú Virreinal
+- Perú Republicano
+
+Cada época tiene un banco de 20 preguntas y el examen selecciona 10 al azar.
+
 ### Características Principales
 
 - 🎭 **Gamificación**: Avatares, niveles y perfiles de aprendizaje
@@ -210,7 +219,7 @@ http://localhost:5000
 - Runtime: Python
 - Build Command:
 ```bash
-pip install -r backend/requirements.txt
+pip install -r requirements.txt
 ```
 - Start Command:
 ```bash
@@ -236,8 +245,8 @@ AZURE_AI_API_VERSION
 ### Flujo Principal
 
 ```sh
-Tradicional: 1. Ingresar nombre → 2. Elegir modo → 3. Responder → 4. Ver resultados
-Adaptativo:  1. Ingresar nombre → 2. Elegir modo → 3. Seleccionar perfil → 4. Responder → 5. Ver resultados
+Tradicional: 1. Ingresar nombre + época → 2. Elegir modo → 3. Responder → 4. Ver resultados
+Adaptativo:  1. Ingresar nombre + época → 2. Elegir modo → 3. Seleccionar perfil → 4. Responder → 5. Ver resultados
 ```
 
 ### Modelo Pedagógico (Andamiaje)
@@ -336,6 +345,7 @@ python run.py
 
 ### 5) ¿Dónde cambiar preguntas?
 Edita `data/init_db.sql`. Luego borra `data/tfm_learning.db` para recrearla.
+Ahora las preguntas están separadas por época (antiguo, virreinal, republicano).
 
 ### 6) Variables de entorno (obligatorias)
 - `AZURE_AI_ENDPOINT`

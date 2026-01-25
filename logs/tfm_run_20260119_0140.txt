@@ -1,0 +1,11 @@
+Q | exam_id=EVID_20260119014027 | modo=adaptativo | etapa=antiguo | question_id=101 | intento=1 | correcta=1 | ia=0 | tokens_used=0 | latencia_ms=0
+Q | exam_id=EVID_20260119014027 | modo=adaptativo | etapa=antiguo | question_id=104 | intento=1 | correcta=0 | ia=0 | tokens_used=0 | latencia_ms=0
+Q | exam_id=EVID_20260119014027 | modo=adaptativo | etapa=antiguo | question_id=104 | intento=2 | correcta=0 | ia=1 | tokens_used=180 | latencia_ms=820
+Q | exam_id=EVID_20260119014027 | modo=adaptativo | etapa=antiguo | question_id=107 | intento=1 | correcta=1 | ia=0 | tokens_used=0 | latencia_ms=0
+Q | exam_id=EVID_20260119014027 | modo=adaptativo | etapa=antiguo | question_id=110 | intento=1 | correcta=1 | ia=0 | tokens_used=0 | latencia_ms=0
+Q | exam_id=EVID_20260119014027 | modo=adaptativo | etapa=antiguo | question_id=112 | intento=1 | correcta=0 | ia=0 | tokens_used=0 | latencia_ms=0
+Q | exam_id=EVID_20260119014027 | modo=adaptativo | etapa=antiguo | question_id=112 | intento=2 | correcta=1 | ia=0 | tokens_used=0 | latencia_ms=0
+Q | exam_id=EVID_20260119014027 | modo=adaptativo | etapa=antiguo | question_id=115 | intento=1 | correcta=1 | ia=0 | tokens_used=0 | latencia_ms=0
+Q | exam_id=EVID_20260119014027 | modo=adaptativo | etapa=antiguo | question_id=118 | intento=1 | correcta=1 | ia=0 | tokens_used=0 | latencia_ms=0
+Q | exam_id=EVID_20260119014027 | modo=adaptativo | etapa=antiguo | question_id=120 | intento=1 | correcta=1 | ia=0 | tokens_used=0 | latencia_ms=0
+RESUMEN | exam_id=EVID_20260119014027 | score=80.0 | correctas_intento1=7 | correctas_intento2=1 | llamadas_ia=1 | tokens_totales=180

@@ -123,6 +123,7 @@ class Database:
             """
             CREATE TABLE IF NOT EXISTS questions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                epoca TEXT NOT NULL,
                 tema TEXT NOT NULL,
                 dificultad INTEGER NOT NULL,
                 pregunta TEXT NOT NULL,
@@ -136,26 +137,66 @@ class Database:
         """
         )
 
+        # Migracion suave: agregar columna epoca si no existe
+        cursor.execute("PRAGMA table_info(questions)")
+        columns = [row[1] for row in cursor.fetchall()]
+        if "epoca" not in columns:
+            cursor.execute(
+                "ALTER TABLE questions ADD COLUMN epoca TEXT NOT NULL DEFAULT 'antiguo'"
+            )
+
+        # Normalizar epoca para bases existentes
+        cursor.execute(
+            """
+            UPDATE questions
+            SET epoca = 'virreinal'
+            WHERE (epoca IS NULL OR epoca = '' OR epoca = 'antiguo')
+              AND tema IN ('Virreinato', 'Conquista', 'Economia', 'Religion', 'Sociedad', 'Idioma', 'Cultura')
+        """
+        )
+        cursor.execute(
+            """
+            UPDATE questions
+            SET epoca = 'republicano'
+            WHERE (epoca IS NULL OR epoca = '' OR epoca = 'antiguo')
+              AND tema IN ('Independencia', 'República', 'Historia general', 'Historia', 'Simbolos', 'Geografia', 'Fiestas', 'Republica')
+        """
+        )
+        cursor.execute(
+            """
+            UPDATE questions
+            SET epoca = 'antiguo'
+            WHERE (epoca IS NULL OR epoca = '')
+              AND tema IN ('Incas', 'Culturas')
+        """
+        )
+
         # Sembrar preguntas mínimas si la tabla está vacía (para pruebas)
         try:
             cursor.execute("SELECT COUNT(1) FROM questions")
             count = cursor.fetchone()[0]
             if count == 0:
                 sample_questions = [
-                    ("Incas", 3, "¿Cuál fue la capital del Imperio Inca?", "Cusco", "Lima", "Arequipa", "Trujillo", "A", "El Cusco fue el centro político y cultural del Tahuantinsuyo."),
-                    ("Conquista", 4, "¿Quién lideró la expedición que capturó a Atahualpa?", "Simón Bolívar", "Francisco Pizarro", "Hernán Cortés", "Diego de Almagro", "B", "Pizarro encabezó la expedición que tomó prisionero a Atahualpa en Cajamarca."),
-                    ("Independencia", 5, "¿En qué año se proclamó la independencia del Perú?", "1810", "1821", "1824", "1830", "B", "La independencia se proclamó el 28 de julio de 1821 en Lima."),
-                    ("Incas", 2, "¿Cómo se llamaban los caminos Incas?", "Qhapaq Ñan", "Camino Real", "Vía Inca", "Carretera del Sol", "A", "El Qhapaq Ñan era la extensa red vial del Tahuantinsuyo."),
-                    ("Virreinato", 6, "¿Qué institución administraba justicia en el Virreinato del Perú?", "Cabildo", "Audiencia", "Cacicazgo", "Ayuntamiento", "B", "La Real Audiencia era el tribunal superior de justicia."),
-                    ("República", 4, "¿Qué batalla consolidó la independencia del Perú?", "Ayacucho", "Junín", "Pichincha", "Maipú", "A", "La batalla de Ayacucho (1824) selló la independencia en Sudamérica."),
-                    ("Incas", 1, "¿Qué idioma hablaban principalmente los incas?", "Aymara", "Quechua", "Mapudungun", "Guaraní", "B", "El quechua fue la lengua general del imperio."),
-                    ("Conquista", 5, "¿Dónde fue ejecutado Atahualpa?", "Cusco", "Lima", "Cajamarca", "Quito", "C", "Atahualpa fue ejecutado en Cajamarca en 1533."),
+                    ("antiguo", "Incas", 3, "¿Cuál fue la capital del Imperio Inca?", "Cusco", "Lima", "Arequipa", "Trujillo", "A", "El Cusco fue el centro político y cultural del Tahuantinsuyo."),
+                    ("antiguo", "Conquista", 4, "¿Quién lideró la expedición que capturó a Atahualpa?", "Simón Bolívar", "Francisco Pizarro", "Hernán Cortés", "Diego de Almagro", "B", "Pizarro encabezó la expedición que tomó prisionero a Atahualpa en Cajamarca."),
+                    ("republicano", "Independencia", 5, "¿En qué año se proclamó la independencia del Perú?", "1810", "1821", "1824", "1830", "B", "La independencia se proclamó el 28 de julio de 1821 en Lima."),
+                    ("antiguo", "Incas", 2, "¿Cómo se llamaban los caminos Incas?", "Qhapaq Ñan", "Camino Real", "Vía Inca", "Carretera del Sol", "A", "El Qhapaq Ñan era la extensa red vial del Tahuantinsuyo."),
+                    ("virreinal", "Virreinato", 6, "¿Qué institución administraba justicia en el Virreinato del Perú?", "Cabildo", "Audiencia", "Cacicazgo", "Ayuntamiento", "B", "La Real Audiencia era el tribunal superior de justicia."),
+                    ("republicano", "República", 4, "¿Qué batalla consolidó la independencia del Perú?", "Ayacucho", "Junín", "Pichincha", "Maipú", "A", "La batalla de Ayacucho (1824) selló la independencia en Sudamérica."),
+                    ("antiguo", "Incas", 1, "¿Qué idioma hablaban principalmente los incas?", "Aymara", "Quechua", "Mapudungun", "Guaraní", "B", "El quechua fue la lengua general del imperio."),
+                    ("antiguo", "Conquista", 5, "¿Dónde fue ejecutado Atahualpa?", "Cusco", "Lima", "Cajamarca", "Quito", "C", "Atahualpa fue ejecutado en Cajamarca en 1533."),
+                    ("antiguo", "Incas", 1, "¿Qué animal era sagrado para los incas?", "Cóndor", "Cebra", "Tigre", "Pingüino", "A", "El cóndor era un símbolo importante en la cosmovisión andina."),
+                    ("antiguo", "Incas", 2, "¿Cómo se llamaba el sistema de nudos que usaban los incas para contar?", "Quipus", "Mapas", "Libros", "Cartas", "A", "Los quipus eran cuerdas con nudos para registrar números."),
+                    ("virreinal", "Virreinato", 3, "¿Cuál era la ciudad más importante durante el Virreinato del Perú?", "Cusco", "Lima", "Piura", "Tacna", "B", "Lima fue la capital del Virreinato del Perú."),
+                    ("republicano", "Independencia", 3, "¿Qué libertador proclamó la independencia del Perú en Lima?", "Simón Bolívar", "José de San Martín", "Miguel Grau", "Andrés Avelino Cáceres", "B", "José de San Martín proclamó la independencia en Lima."),
+                    ("republicano", "República", 2, "¿En qué mes se celebra la independencia del Perú?", "Enero", "Marzo", "Julio", "Noviembre", "C", "Las Fiestas Patrias se celebran en julio."),
+                    ("republicano", "Historia general", 2, "¿Cómo se llama la bandera del Perú?", "Bandera roja y blanca", "Bandera azul y blanca", "Bandera verde y blanca", "Bandera amarilla y roja", "A", "La bandera del Perú es roja y blanca."),
                 ]
 
                 cursor.executemany(
                     """
-                    INSERT INTO questions (tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, correcta, justificacion)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO questions (epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, correcta, justificacion)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     sample_questions,
                 )
@@ -568,7 +609,7 @@ class Database:
         cursor = conn.cursor()
         cursor.execute(
             """
-            SELECT id, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
+            SELECT id, epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
                    correcta, justificacion
             FROM questions WHERE id = ?
         """,
@@ -580,6 +621,7 @@ class Database:
         if result:
             return {
                 "id": result["id"],
+                "epoca": result["epoca"],
                 "tema": result["tema"],
                 "dificultad": result["dificultad"],
                 "question": result["pregunta"],
@@ -595,7 +637,7 @@ class Database:
         return None
 
     def get_questions_by_difficulty(
-        self, dificultad: int, limit: int = 5
+        self, dificultad: int, limit: int = 5, epoca: str = None
     ) -> List[Dict]:
         """Obtiene preguntas por nivel de dificultad (RAG LIGHT).
 
@@ -615,23 +657,37 @@ class Database:
         # Asegurar que dificultad está en rango válido
         dificultad = max(1, min(10, dificultad))
 
-        cursor.execute(
-            """
-            SELECT id, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
-                   correcta, justificacion
-            FROM questions
-            WHERE dificultad = ?
-            ORDER BY RANDOM()
-            LIMIT ?
-        """,
-            (dificultad, limit),
-        )
+        if epoca:
+            cursor.execute(
+                """
+                SELECT id, epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
+                       correcta, justificacion
+                FROM questions
+                WHERE dificultad = ? AND epoca = ?
+                ORDER BY RANDOM()
+                LIMIT ?
+            """,
+                (dificultad, epoca, limit),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT id, epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
+                       correcta, justificacion
+                FROM questions
+                WHERE dificultad = ?
+                ORDER BY RANDOM()
+                LIMIT ?
+            """,
+                (dificultad, limit),
+            )
 
         questions = []
         for row in cursor.fetchall():
             questions.append(
                 {
                     "id": row["id"],
+                    "epoca": row["epoca"],
                     "tema": row["tema"],
                     "dificultad": row["dificultad"],
                     "question": row["pregunta"],
@@ -650,7 +706,7 @@ class Database:
         return questions
 
     def get_question_by_difficulty_and_topic(
-        self, dificultad: int, tema: str = None
+        self, dificultad: int, tema: str = None, epoca: str = None
     ) -> Optional[Dict]:
         """Obtiene una pregunta aleatoria de dificultad y tema específicos.
 
@@ -669,10 +725,22 @@ class Database:
 
         dificultad = max(1, min(10, dificultad))
 
-        if tema:
+        if tema and epoca:
             cursor.execute(
                 """
-                SELECT id, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
+                SELECT id, epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
+                       correcta, justificacion
+                FROM questions
+                WHERE dificultad = ? AND tema = ? AND epoca = ?
+                ORDER BY RANDOM()
+                LIMIT 1
+            """,
+                (dificultad, tema, epoca),
+            )
+        elif tema:
+            cursor.execute(
+                """
+                SELECT id, epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
                        correcta, justificacion
                 FROM questions
                 WHERE dificultad = ? AND tema = ?
@@ -681,10 +749,22 @@ class Database:
             """,
                 (dificultad, tema),
             )
+        elif epoca:
+            cursor.execute(
+                """
+                SELECT id, epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
+                       correcta, justificacion
+                FROM questions
+                WHERE dificultad = ? AND epoca = ?
+                ORDER BY RANDOM()
+                LIMIT 1
+            """,
+                (dificultad, epoca),
+            )
         else:
             cursor.execute(
                 """
-                SELECT id, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
+                SELECT id, epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
                        correcta, justificacion
                 FROM questions
                 WHERE dificultad = ?
@@ -700,6 +780,7 @@ class Database:
         if result:
             return {
                 "id": result["id"],
+                "epoca": result["epoca"],
                 "tema": result["tema"],
                 "dificultad": result["dificultad"],
                 "question": result["pregunta"],
@@ -714,7 +795,7 @@ class Database:
             }
         return None
 
-    def get_all_questions(self) -> List[Dict]:
+    def get_all_questions(self, epoca: str = None) -> List[Dict]:
         """Obtiene TODAS las preguntas para examen tradicional.
 
         Args:
@@ -725,20 +806,33 @@ class Database:
         """
         conn = self.get_connection()
         cursor = conn.cursor()
-        cursor.execute(
+        if epoca:
+            cursor.execute(
+                """
+                SELECT id, epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
+                       correcta, justificacion
+                FROM questions
+                WHERE epoca = ?
+                ORDER BY dificultad ASC, id ASC
+            """,
+                (epoca,),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT id, epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
+                       correcta, justificacion
+                FROM questions
+                ORDER BY dificultad ASC, id ASC
             """
-            SELECT id, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, 
-                   correcta, justificacion
-            FROM questions
-            ORDER BY dificultad ASC, id ASC
-        """
-        )
+            )
 
         questions = []
         for row in cursor.fetchall():
             questions.append(
                 {
                     "id": row["id"],
+                    "epoca": row["epoca"],
                     "tema": row["tema"],
                     "dificultad": row["dificultad"],
                     "question": row["pregunta"],

@@ -45,7 +45,7 @@ def check_requirements():
 
     if missing:
         print(f"❌ Faltan dependencias: {', '.join(missing)}")
-        print("Ejecuta: pip install -r backend/requirements.txt")
+        print("Ejecuta: pip install -r requirements.txt")
         return False
 
     print("✓ Todas las dependencias instaladas")
