@@ -976,19 +976,19 @@ function loadAccessibilitySettings() {
     if (saved) {
         const settings = JSON.parse(saved);
         appState.accessibility = { ...appState.accessibility, ...settings };
-
-        // Aplicar configuraciones
-        if (settings.dyslexiaFont) document.body.classList.add('dyslexia-font');
-        if (settings.highContrast) document.body.classList.add('high-contrast');
-        if (settings.largerText) document.body.classList.add('large-text');
-
-        // Actualizar checkboxes
-        elements.textToSpeechCheckbox.checked = settings.textToSpeech || false;
-        elements.dyslexiaFontCheckbox.checked = settings.dyslexiaFont || false;
-        elements.highContrastCheckbox.checked = settings.highContrast || false;
-        elements.slowPaceCheckbox.checked = settings.slowPace || false;
-        elements.largerTextCheckbox.checked = settings.largerText || false;
     }
+
+    // Aplicar configuraciones
+    if (appState.accessibility.dyslexiaFont) document.body.classList.add('dyslexia-font');
+    if (appState.accessibility.highContrast) document.body.classList.add('high-contrast');
+    if (appState.accessibility.largerText) document.body.classList.add('large-text');
+
+    // Actualizar controles
+    elements.textToSpeechCheckbox.checked = appState.accessibility.textToSpeech || false;
+    elements.dyslexiaFontCheckbox.checked = appState.accessibility.dyslexiaFont || false;
+    elements.highContrastCheckbox.checked = appState.accessibility.highContrast || false;
+    elements.slowPaceCheckbox.checked = appState.accessibility.slowPace || false;
+    elements.largerTextCheckbox.checked = appState.accessibility.largerText || false;
 }
 
 // ============================================
