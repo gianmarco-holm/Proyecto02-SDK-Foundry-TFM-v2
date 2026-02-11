@@ -1,0 +1,3 @@
+mode,mean_delta_difficulty,std_delta_difficulty,n_exams
+adaptativo,0.3360281385281385,0.04858916188351729,20
+tradicional,0.0,0.0,20

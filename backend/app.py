@@ -45,11 +45,13 @@ try:
     from .database import Database
     from .ai_tutor import AdaptiveAITutor, TraditionalExamGenerator
     from .prompts import ENCOURAGEMENT_PHRASES
+    from .exam_config import get_total_questions
 except ImportError:
     # Cuando se ejecuta directamente como script
     from database import Database
     from ai_tutor import AdaptiveAITutor, TraditionalExamGenerator
     from prompts import ENCOURAGEMENT_PHRASES
+    from exam_config import get_total_questions
 
 import random
 
@@ -121,8 +123,8 @@ def _log_line(message: str) -> None:
         f.write(message + "\n")
 
 
-def _init_exam_meta(student_name: str, exam_mode: str, epoca: str) -> Dict:
-    exam_id = f"{datetime.now().strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:6]}"
+def _init_exam_meta(student_name: str, exam_mode: str, epoca: str, db_exam_id=None) -> Dict:
+    exam_id = db_exam_id or f"{datetime.now().strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:6]}"
     meta = {
         "exam_id": exam_id,
         "mode": exam_mode,
@@ -191,6 +193,12 @@ def health_check():
         ),
         200,
     )
+
+
+@app.route("/api/config", methods=["GET"])
+def get_system_config():
+    """Devuelve configuración pública del sistema."""
+    return jsonify({"total_questions": get_total_questions()}), 200
 
 
 # ==================== STATIC FILES / FRONTEND ====================
@@ -462,12 +470,16 @@ def register_student():
 
     Body:
         {
-            "name": "Nombre del Estudiante"
+            "name": "Nombre del Estudiante",
+            "group_id": "A|B (opcional)",
+            "group_order": "tradicional->adaptativo (opcional)"
         }
     """
     try:
         data = request.json
         name = data.get("name", "").strip()
+        group_id = data.get("group_id")
+        group_order = data.get("group_order")
 
         if not name:
             return jsonify({"error": "El nombre del estudiante es requerido"}), 400
@@ -476,7 +488,7 @@ def register_student():
             return jsonify({"error": "El nombre debe tener al menos 3 caracteres"}), 400
 
         # Intentar crear el estudiante
-        student_id = db.create_student(name)
+        student_id = db.create_student(name, group_id=group_id, group_order=group_order)
 
         # Inicializar tutor para este estudiante
         tutor = AdaptiveAITutor()
@@ -550,6 +562,18 @@ def start_exam():
             if not first_question:
                 return jsonify({"error": "No hay preguntas disponibles"}), 500
 
+            # Crear examen en BD al iniciar
+            db_exam_id = db.create_exam(
+                student_id=student_id,
+                exam_mode=exam_mode,
+                total_questions=traditional_gen.get_total_questions(),
+                correct_answers=0,
+                score=0.0,
+                responses=[],
+            )
+            if LOGGING_ENABLED and exam_meta:
+                exam_meta["exam_id"] = db_exam_id
+
             # Guardar generador en memoria
             active_tutors[student_name] = traditional_gen
 
@@ -560,6 +584,7 @@ def start_exam():
                         "exam_mode": "tradicional",
                         "student_name": student_name,
                         "epoca": epoca,
+                        "exam_id": db_exam_id,
                         "total_questions": traditional_gen.get_total_questions(),
                         "question_number": 1,
                         "question_id": first_question.get("id"),
@@ -582,6 +607,18 @@ def start_exam():
             if not question:
                 return jsonify({"error": "No hay preguntas disponibles"}), 500
 
+            # Crear examen en BD al iniciar
+            db_exam_id = db.create_exam(
+                student_id=student_id,
+                exam_mode=exam_mode,
+                total_questions=get_total_questions(),
+                correct_answers=0,
+                score=0.0,
+                responses=[],
+            )
+            if LOGGING_ENABLED and exam_meta:
+                exam_meta["exam_id"] = db_exam_id
+
             # Guardar tutor en memoria
             active_tutors[student_name] = tutor
 
@@ -592,7 +629,8 @@ def start_exam():
                         "exam_mode": "adaptativo",
                         "student_name": student_name,
                         "epoca": epoca,
-                        "total_questions": 10,
+                        "exam_id": db_exam_id,
+                        "total_questions": get_total_questions(),
                         "question_number": 1,
                         "question_id": question.get("id"),
                         "question": question["question"],
@@ -962,6 +1000,7 @@ def finish_exam():
         total_questions = data.get("total_questions", 0)
         correct_answers = data.get("correct_answers", 0)
         responses = data.get("responses", [])
+        existing_exam_id = data.get("exam_id")
 
         if not student_name:
             return jsonify({"error": "Nombre del estudiante requerido"}), 400
@@ -970,67 +1009,101 @@ def finish_exam():
         if not student_id:
             return jsonify({"error": "Estudiante no encontrado"}), 404
 
+        # Resolver modo real desde el tutor activo si existe (evita inconsistencias del cliente)
+        active = active_tutors.get(student_name)
+        if isinstance(active, TraditionalExamGenerator):
+            if exam_mode != "tradicional":
+                print(
+                    f"⚠️  Modo inconsistente en /api/exam/finish para {student_name}: "
+                    f"cliente={exam_mode} -> servidor=tradicional"
+                )
+            exam_mode = "tradicional"
+        elif isinstance(active, AdaptiveAITutor):
+            if exam_mode != "adaptativo":
+                print(
+                    f"⚠️  Modo inconsistente en /api/exam/finish para {student_name}: "
+                    f"cliente={exam_mode} -> servidor=adaptativo"
+                )
+            exam_mode = "adaptativo"
+
+        # Si el cliente no envía total_questions, inferirlo
+        if not total_questions:
+            total_questions = len(responses) or get_total_questions()
+
         # Calcular puntuación
         score = calculate_score(correct_answers, total_questions)
 
-        # Guardar examen en BD
-        exam_id = db.create_exam(
-            student_id=student_id,
-            exam_mode=exam_mode,
-            total_questions=total_questions,
-            correct_answers=correct_answers,
-            score=score,
-            responses=responses,
-        )
-
-        # Guardar respuestas detalladas
-        for idx, response in enumerate(responses, 1):
-            db.add_answer(
+        # Guardar o actualizar examen en BD
+        if existing_exam_id:
+            exam_id = int(existing_exam_id)
+            db.update_exam(
                 exam_id=exam_id,
-                question_id=response.get("question_id", 0),
-                question_number=idx,
-                question_text=response.get("question", "") or f"Pregunta {idx}",
-                student_answer=response.get("answer", "") or "Sin respuesta",
-                correct_answer=response.get("correct_answer", "") or "N/A",
-                is_correct=response.get("is_correct", False),
-                feedback=response.get("feedback", ""),
-            )
-
-        # Generar feedback final con IA
-        ai_feedback = None
-        print(f"🤖 Generando feedback final para {student_name}...")
-        try:
-            # Usar tutor global que ya tiene las credenciales de Azure
-            ai_feedback = global_tutor.generate_final_feedback(
-                student_name=student_name,
-                score=score,
-                correct_answers=correct_answers,
                 total_questions=total_questions,
+                correct_answers=correct_answers,
+                score=score,
                 responses=responses,
                 exam_mode=exam_mode,
             )
-            print(
-                f"   ✅ Feedback generado: {ai_feedback.get('ai_message', '')[:100]}..."
+        else:
+            exam_id = db.create_exam(
+                student_id=student_id,
+                exam_mode=exam_mode,
+                total_questions=total_questions,
+                correct_answers=correct_answers,
+                score=score,
+                responses=responses,
             )
 
-            # Guardar feedback en BD
-            db.save_final_ai_feedback(
-                exam_id=exam_id,
-                prompt_used=ai_feedback.get("prompt_used", ""),
-                ai_message=ai_feedback.get("ai_message", ""),
-                performance_summary=ai_feedback.get("performance_summary", ""),
-            )
-            print("   ✅ Feedback guardado en BD")
+        # Guardar respuestas detalladas (solo si no se guardaron durante el examen)
+        if not existing_exam_id:
+            for idx, response in enumerate(responses, 1):
+                db.add_answer(
+                    exam_id=exam_id,
+                    question_id=response.get("question_id", 0),
+                    question_number=idx,
+                    question_text=response.get("question", "") or f"Pregunta {idx}",
+                    student_answer=response.get("answer", "") or "Sin respuesta",
+                    correct_answer=response.get("correct_answer", "") or "N/A",
+                    is_correct=response.get("is_correct", False),
+                    feedback=response.get("feedback", ""),
+                )
 
-        except Exception as e:
-            print(f"⚠️ Error generando feedback IA: {e}")
-            import traceback
+        # Generar feedback final con IA solo en modo adaptativo
+        ai_feedback = None
+        if exam_mode == "adaptativo":
+            print(f"🤖 Generando feedback final para {student_name}...")
+            try:
+                # Usar tutor global que ya tiene las credenciales de Azure
+                ai_feedback = global_tutor.generate_final_feedback(
+                    student_name=student_name,
+                    score=score,
+                    correct_answers=correct_answers,
+                    total_questions=total_questions,
+                    responses=responses,
+                    exam_mode=exam_mode,
+                )
+                print(
+                    f"   ✅ Feedback generado: {ai_feedback.get('ai_message', '')[:100]}..."
+                )
 
-            traceback.print_exc()
-            ai_feedback = {
-                "ai_message": "¡Buen trabajo! Sigue practicando para mejorar cada día.",
-                "ai_used": False,
-            }
+                # Guardar feedback en BD
+                db.save_final_ai_feedback(
+                    exam_id=exam_id,
+                    prompt_used=ai_feedback.get("prompt_used", ""),
+                    ai_message=ai_feedback.get("ai_message", ""),
+                    performance_summary=ai_feedback.get("performance_summary", ""),
+                )
+                print("   ✅ Feedback guardado en BD")
+
+            except Exception as e:
+                print(f"⚠️ Error generando feedback IA: {e}")
+                import traceback
+
+                traceback.print_exc()
+                ai_feedback = {
+                    "ai_message": "¡Buen trabajo! Sigue practicando para mejorar cada día.",
+                    "ai_used": False,
+                }
 
         # Limpiar tutor activo
         if student_name in active_tutors:

@@ -1,0 +1,5 @@
+group_id,mode,mean_attempts,n_answers
+A,adaptativo,1.2805755395683454,139
+A,tradicional,1.0,100
+B,adaptativo,1.2805755395683454,139
+B,tradicional,1.0,100

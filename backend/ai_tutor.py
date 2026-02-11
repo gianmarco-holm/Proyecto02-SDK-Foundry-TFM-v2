@@ -27,8 +27,11 @@ from openai import AzureOpenAI
 try:
     from .database import Database
     from .ai_config import build_generation_params
+    from .exam_config import get_total_questions
     from .prompts import (
         SYSTEM_PROMPT,
+        build_adaptive_feedback_prompt,
+        build_final_feedback_prompt,
         FEEDBACK_TEMPLATES,
         EXPLANATION_TEMPLATE,
         ENCOURAGEMENT_PHRASES,
@@ -37,8 +40,11 @@ try:
 except ImportError:
     from database import Database
     from ai_config import build_generation_params
+    from exam_config import get_total_questions
     from prompts import (
         SYSTEM_PROMPT,
+        build_adaptive_feedback_prompt,
+        build_final_feedback_prompt,
         FEEDBACK_TEMPLATES,
         EXPLANATION_TEMPLATE,
         ENCOURAGEMENT_PHRASES,
@@ -91,6 +97,7 @@ class AdaptiveAITutor:
         self.current_difficulty = 5  # Dificultad inicial (1-10)
         self.consecutive_errors = 0
         self.questions_asked = 0
+        self.max_questions = get_total_questions()
         self.last_question = None
         self.topics_covered = []
         self._base_pool = self.db.get_all_questions(epoca=self.epoca)
@@ -101,16 +108,18 @@ class AdaptiveAITutor:
         self.current_difficulty = 5
         self.consecutive_errors = 0
         self.questions_asked = 0
+        self.max_questions = get_total_questions()
         self.last_question = None
         self.topics_covered = []
         self._base_pool = self.db.get_all_questions(epoca=self.epoca)
         self.question_pool = self._build_question_pool()
 
     def _build_question_pool(self) -> list:
-        """Crea un pool aleatorio de hasta 10 preguntas para el examen."""
-        if len(self._base_pool) <= 10:
+        """Crea un pool aleatorio de hasta N preguntas para el examen."""
+        max_q = self.max_questions
+        if len(self._base_pool) <= max_q:
             return list(self._base_pool)
-        return random.sample(self._base_pool, 10)
+        return random.sample(self._base_pool, max_q)
 
     # ==================== MODELO ADAPTATIVO ====================
 
@@ -251,52 +260,21 @@ class AdaptiveAITutor:
         # Emoji de nivel
         level_emoji = {1: "🐢", 2: "🐒", 3: "🐆"}.get(current_level, "🐢")
 
-        prompt = f"""⚠️ ANTES DE RESPONDER, DEBES ANALIZAR OBLIGATORIAMENTE ESTE PERFIL:
-
-═══════════════════════════════════════════════════════
-📋 PERFIL DEL ALUMNO (OBLIGATORIO USAR)
-═══════════════════════════════════════════════════════
-🎭 Avatar elegido: {avatar} {avatar_name}
-📚 Estilo de aprendizaje: {style_display}
-{level_emoji} Nivel del alumno: {level_name} (nivel {current_level}/3)
-═══════════════════════════════════════════════════════
-
-📝 CONTEXTO DE LA PREGUNTA:
-- Tema: {topic}
-- Pregunta: {question.get("question")}
-- Respuesta del estudiante: {student_answer}) {student_text}
-- Respuesta correcta: {correct_answer}) {correct_text}
-
-═══════════════════════════════════════════════════════
-🚨 INSTRUCCIONES OBLIGATORIAS - NO IGNORAR
-═══════════════════════════════════════════════════════
-
-1️⃣ ADAPTAR AL ESTILO DE APRENDIZAJE "{style_display}":
-   {"📖 DETALLADO: Escribe 4-5 oraciones con contexto histórico completo." if learning_style == "detailed" else "💡 CON EJEMPLOS: Escribe 3-4 oraciones usando comparaciones del día a día de un niño." if learning_style == "examples" else "⚡ BREVE: Máximo 2 oraciones, directas y claras. Sin rodeos."}
-
-2️⃣ ADAPTAR EL TONO AL NIVEL "{level_name}":
-   {"🐢 EXPLORADOR: Tono MUY cariñoso, paciente y alentador. Usa diminutivos. Celebra el esfuerzo." if current_level == 1 else "🐒 AVENTURERO: Tono motivador, reconoce que ya tiene experiencia. Más confianza." if current_level == 2 else "🐆 SABIO INCA: Explicación más profunda y conceptual. Trato respetuoso como experto."}
-
-3️⃣ USAR METÁFORAS DEL AVATAR {avatar} {avatar_name}:
-   {"🦜 LORO: Usa referencias a la CURIOSIDAD y hacer preguntas. Ej: 'Como un loro curioso que siempre pregunta...'" if avatar == "🦜" else "🐆 JAGUAR: Usa referencias a la RAPIDEZ MENTAL y AGILIDAD. Ej: 'Con tu mente ágil como un jaguar...'" if avatar == "🐆" else "🐢 TORTUGA: Usa referencias al APRENDIZAJE PASO A PASO. Ej: 'Como la tortuga sabia que avanza segura...'" if avatar == "🐢" else "🐒 MONO: Usa TONO JUGUETÓN y DIVERTIDO. Ej: '¡Qué aventura de aprendizaje, monito!'" if avatar == "🐒" else "🦙 LLAMA: Usa referencias al ESFUERZO y CONSTANCIA. Ej: 'Como la llama que sube montañas con paciencia...'" if avatar == "🦙" else "🦅 CÓNDOR: Usa referencias a la VISIÓN AMPLIA. Ej: 'Desde las alturas, como el cóndor, podemos ver que...'"}
-
-4️⃣ ESTRUCTURA OBLIGATORIA DE LA RESPUESTA:
-   a) Saludo personalizado mencionando al {avatar_name}
-   b) Explicación adaptada al estilo {style_display}
-   c) Mensaje motivador final acorde al nivel {level_name}
-
-═══════════════════════════════════════════════════════
-🚫 PROHIBIDO:
-- Feedback genérico sin personalización
-- Ignorar el avatar, nivel o estilo
-- Usar bullet points o listas
-- Repetir la pregunta textualmente
-- Ser frío o impersonal
-- Usar lenguaje no apto para menores de edad
-- Salir del contexto de alumnos de primaria del colegio Karol Wojtyla
-═══════════════════════════════════════════════════════
-
-Ahora escribe el feedback PERSONALIZADO para este {avatar} {avatar_name} de nivel {level_name} con estilo {style_display}:"""
+        prompt = build_adaptive_feedback_prompt(
+            avatar=avatar,
+            avatar_name=avatar_name,
+            style_display=style_display,
+            level_emoji=level_emoji,
+            level_name=level_name,
+            current_level=current_level,
+            topic=topic,
+            question_text=question.get("question"),
+            student_answer=student_answer,
+            student_text=student_text,
+            correct_answer=correct_answer,
+            correct_text=correct_text,
+            learning_style=learning_style,
+        )
 
         if not self.client:
             # Fallback si Azure no está disponible
@@ -436,41 +414,16 @@ Ahora escribe el feedback PERSONALIZADO para este {avatar} {avatar_name} de nive
         }
 
         # Construir prompt para IA
-        prompt = f"""Eres un tutor de Historia del Perú para niños de primaria (8-12 años).
-Un estudiante acaba de terminar su examen y necesitas darle un mensaje final personalizado.
-
-DATOS DEL ESTUDIANTE:
-- Nombre: {student_name}
-- Modo de examen: {exam_mode}
-- Puntuación: {score}% ({correct_answers}/{total_questions} correctas)
-- Temas donde acertó: {', '.join(set(correct_topics)) if correct_topics else 'Ninguno'}
-- Temas donde falló: {', '.join(set(incorrect_topics)) if incorrect_topics else 'Ninguno'}
-- Conceptos que aprendió: {', '.join(set(learned_concepts)) if learned_concepts else 'Varios conceptos'}
-
-REGLAS PEDAGÓGICAS (OBLIGATORIAS):
-1. 🎉 Reconoce su esfuerzo (aunque no haya sacado buena nota)
-2. 🧠 Incluye "Hoy aprendí que..." con algo específico de sus respuestas correctas
-3. 💡 Sugiere UNA mejora concreta basada en sus errores
-4. 🌟 Motiva sin presionar
-
-FORMATO DE RESPUESTA (usa exactamente esta estructura):
-🎉 [Reconocimiento del esfuerzo - 1 oración]
-
-🧠 Hoy aprendí que... [algo específico que demostró saber]
-
-💡 [Sugerencia concreta basada en lo que falló]
-
-🌟 [Mensaje motivador final]
-
-        REGLAS:
-- Lenguaje simple para niños
-- Máximo 5 oraciones en total
-- Sé cálido y cercano
-- Usa español peruano
-- NO uses palabras difíciles
-- NO hagas que se sienta mal por sus errores
-- NO uses lenguaje no apto para menores de edad
-- Contexto: alumnos de primaria del colegio Karol Wojtyla"""
+        prompt = build_final_feedback_prompt(
+            student_name=student_name,
+            exam_mode=exam_mode,
+            score=score,
+            correct_answers=correct_answers,
+            total_questions=total_questions,
+            correct_topics=correct_topics,
+            incorrect_topics=incorrect_topics,
+            learned_concepts=learned_concepts,
+        )
 
         if not self.client:
             # Fallback si Azure no está disponible
@@ -584,19 +537,21 @@ class TraditionalExamGenerator:
         self.epoca = epoca
         self.all_questions = self.db.get_all_questions(epoca=self.epoca)
         self.current_index = 0
+        self.max_questions = get_total_questions()
         self.selected_questions = self._select_exam_questions()
 
     def reset(self):
         """Reinicia el contador de preguntas."""
         self.current_index = 0
         self.all_questions = self.db.get_all_questions(epoca=self.epoca)
+        self.max_questions = get_total_questions()
         self.selected_questions = self._select_exam_questions()
 
     def _select_exam_questions(self) -> list:
         """Selecciona preguntas aleatorias para el examen tradicional."""
-        if len(self.all_questions) <= 10:
+        if len(self.all_questions) <= self.max_questions:
             return list(self.all_questions)
-        return random.sample(self.all_questions, 10)
+        return random.sample(self.all_questions, self.max_questions)
 
     def get_next_question(self) -> Optional[Dict]:
         """
@@ -604,11 +559,11 @@ class TraditionalExamGenerator:
 
         RAG LIGHT: Todas las preguntas vienen de SQLite.
         El orden es siempre el mismo (NO adaptativo).
-        Límite: 10 preguntas para examen tradicional
+        Límite: N preguntas para examen tradicional
         """
         if (
             self.current_index >= len(self.selected_questions)
-            or self.current_index >= 10
+            or self.current_index >= self.max_questions
         ):
             return None
 
@@ -629,12 +584,12 @@ class TraditionalExamGenerator:
         """Verifica si hay más preguntas."""
         return (
             self.current_index < len(self.selected_questions)
-            and self.current_index < 10
+            and self.current_index < self.max_questions
         )
 
     def get_total_questions(self) -> int:
         """Obtiene el total de preguntas en el examen tradicional."""
-        return min(len(self.selected_questions), 10)
+        return min(len(self.selected_questions), self.max_questions)
 
 
 if __name__ == "__main__":

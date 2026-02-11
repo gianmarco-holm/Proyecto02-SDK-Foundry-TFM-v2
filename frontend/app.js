@@ -5,7 +5,7 @@
  * CARACTERÍSTICAS:
  * - Selección de Avatar para personalización
  * - Preferencia de Aprendizaje (detallado, ejemplos, breve)
- * - Sistema de Niveles (Explorador → Aventurero → Sabio Inca)
+ * - Sistema de Niveles (Yachapakun → Aucacuna → Sinchi → Apu → Apuquispay)
  * - Feedback adaptativo según perfil del estudiante
  */
 
@@ -16,6 +16,7 @@
 const CONFIG = {
     API_URL: 'http://localhost:5000/api',
     QUESTION_TIME_LIMIT: 60000, // 60 segundos
+    DEFAULT_TOTAL_QUESTIONS: 10,
     MAX_QUESTIONS_TRADITIONAL: 10,
     SLOW_PACE_DELAY: 1000 // Milisegundos adicionales en modo ritmo pausado
 };
@@ -25,9 +26,11 @@ const CONFIG = {
 // ============================================
 
 const LEVEL_SYSTEM = {
-    1: { name: 'Explorador', icon: '🐢', minPercent: 0, color: '#4CAF50' },
-    2: { name: 'Aventurero', icon: '🐒', minPercent: 60, color: '#FF9800' },
-    3: { name: 'Sabio Inca', icon: '🐆', minPercent: 100, color: '#9C27B0' }
+    1: { name: 'Yachapakun (Aprendiz)', icon: '🪶', minPercent: 0, color: '#4CAF50', desc: 'Estás empezando a conocer las crónicas.' },
+    2: { name: 'Aucacuna (Guerrero)', icon: '⚔️', minPercent: 20, color: '#7CB342', desc: 'Ya dominas los conceptos básicos de la historia.' },
+    3: { name: 'Sinchi (Caudillo)', icon: '🛡️', minPercent: 40, color: '#FF9800', desc: 'Eres un experto en batallas y fechas clave.' },
+    4: { name: 'Apu (Señor de la Región)', icon: '🏔️', minPercent: 60, color: '#FF7043', desc: 'Tu conocimiento abarca todo un \"Suyo\" (región).' },
+    5: { name: 'Apuquispay (General del Imperio)', icon: '🦅', minPercent: 80, color: '#9C27B0', desc: 'Has conquistado la historia del Perú.' }
 };
 
 // ============================================
@@ -59,17 +62,18 @@ const appState = {
     
     // Sistema de niveles (NUEVO)
     currentLevel: 1,
-    highestLevel: 1, // Nivel más alto alcanzado (nunca baja)
+    highestLevel: 1, // Nivel actual según porcentaje
     
     // Estado del examen
     examMode: 'tradicional',
     currentQuestion: 1,
-    totalQuestions: 10,
+    totalQuestions: CONFIG.DEFAULT_TOTAL_QUESTIONS,
     correctAnswers: 0,
     responses: [],
     examInProgress: false,
     currentQuestionId: null,
     currentQuestionCorrectAnswer: null,
+    examId: null,
     nextQuestionData: null,
     currentAttempt: 1,
     
@@ -136,6 +140,7 @@ const elements = {
     cancelExamBtn: document.getElementById('cancelExamBtn'),
     progressFill: document.getElementById('progressFill'),
     progressText: document.getElementById('progressText'),
+    progressMotivation: document.getElementById('progressMotivation'),
 
     // Results
     resultAvatar: document.getElementById('resultAvatar'),
@@ -181,11 +186,28 @@ const elements = {
 document.addEventListener('DOMContentLoaded', () => {
     console.log('🎓 Sistema de Aprendizaje Adaptativo Iniciado');
     initializeEventListeners();
+    loadSystemConfig();
     loadAccessibilitySettings();
     if (appState.accessibility.textToSpeech) {
         speakActiveScreenContent();
     }
 });
+
+async function loadSystemConfig() {
+    try {
+        const response = await fetch(`${CONFIG.API_URL}/config`, {
+            method: 'GET'
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data && Number.isInteger(data.total_questions) && data.total_questions > 0) {
+            CONFIG.MAX_QUESTIONS_TRADITIONAL = data.total_questions;
+            appState.totalQuestions = data.total_questions;
+        }
+    } catch (error) {
+        console.warn('⚠️ No se pudo cargar /api/config:', error);
+    }
+}
 
 function initializeEventListeners() {
     // Welcome Screen
@@ -308,6 +330,7 @@ function initializeExamFromProfile() {
     appState.examInProgress = true;
     appState.currentLevel = 1;
     appState.highestLevel = 1;
+    appState.examId = null;
     
     startExam();
 }
@@ -341,7 +364,8 @@ async function startExam() {
         if (!response.ok) throw new Error('Error al iniciar examen');
 
         const data = await response.json();
-        appState.totalQuestions = data.total_questions || 10;  // Fallback a 10 si no viene
+        appState.examId = data.exam_id || null;
+        appState.totalQuestions = data.total_questions || CONFIG.DEFAULT_TOTAL_QUESTIONS;
         appState.currentAttempt = 1;  // Resetear intentos al iniciar
 
         console.log('✅ Examen iniciado:', {
@@ -431,7 +455,7 @@ function applySlowPaceDelay() {
 
 function updateProgressBar() {
     // Asegurar que totalQuestions tenga un valor válido
-    const total = appState.totalQuestions || 5;
+    const total = appState.totalQuestions || CONFIG.DEFAULT_TOTAL_QUESTIONS;
     const current = appState.currentQuestion || 1;
     const percentage = (current / total) * 100;
     elements.progressFill.style.width = percentage + '%';
@@ -456,6 +480,7 @@ async function handleAnswerSubmit() {
             exam_mode: appState.examMode,
             question_number: appState.currentQuestion,
             question_id: appState.currentQuestionId,
+            exam_id: appState.examId,
             answer: answer,
             attempt_number: appState.currentAttempt,  // ENVIAR intento actual
             question: elements.questionText.textContent,
@@ -474,7 +499,7 @@ async function handleAnswerSubmit() {
                 avatar_name: appState.avatarName,
                 learning_style: appState.learningStyle,
                 current_level: appState.highestLevel,
-                level_name: LEVEL_SYSTEM[appState.highestLevel]?.name || 'Explorador'
+                level_name: LEVEL_SYSTEM[appState.highestLevel]?.name || 'Yachapakun (Aprendiz)'
             };
         }
 
@@ -493,6 +518,7 @@ async function handleAnswerSubmit() {
         
         // Guardar respuesta
         appState.responses.push({
+            question_id: appState.currentQuestionId,
             question: elements.questionText.textContent,
             answer: answer,
             correct_answer: appState.currentQuestionCorrectAnswer,
@@ -691,7 +717,7 @@ function handleNextQuestion() {
 async function finishExam() {
     try {
         // Asegurar que tenemos valores válidos
-        const totalQuestions = appState.totalQuestions || 10;
+        const totalQuestions = appState.totalQuestions || CONFIG.DEFAULT_TOTAL_QUESTIONS;
         const correctAnswers = appState.correctAnswers || 0;
         
         console.log('📊 Finalizando examen:', {
@@ -714,6 +740,7 @@ async function finishExam() {
             body: JSON.stringify({
                 student_name: appState.studentName,
                 exam_mode: appState.examMode,
+                exam_id: appState.examId,
                 total_questions: totalQuestions,
                 correct_answers: correctAnswers,
                 responses: appState.responses
@@ -738,7 +765,7 @@ async function finishExam() {
 
 function displayResults(data) {
     // Proteger contra división por cero
-    const total = data.total_questions || appState.totalQuestions || 10;
+    const total = data.total_questions || appState.totalQuestions || CONFIG.DEFAULT_TOTAL_QUESTIONS;
     const correct = data.correct_answers || 0;
     const percentage = total > 0 ? ((correct / total) * 100).toFixed(2) : '0.00';
 
@@ -1217,30 +1244,25 @@ function checkProfileComplete() {
 
 /**
  * Calcula y actualiza el nivel del estudiante basado en su desempeño
- * REGLA: El nivel solo puede SUBIR, nunca bajar
+ * REGLA: El nivel se asigna por porcentaje actual
  */
 function calculateLevel() {
     const totalAnswered = appState.currentQuestion - 1;
     if (totalAnswered === 0) return;
     
-    const percentage = (appState.correctAnswers / totalAnswered) * 100;
-    let newLevel = 1;
+    const totalQuestions = appState.totalQuestions || CONFIG.DEFAULT_TOTAL_QUESTIONS;
+    const totalLevels = Object.keys(LEVEL_SYSTEM).length;
+    const ratio = appState.correctAnswers / totalQuestions;
+    let newLevel = Math.ceil(ratio * totalLevels);
+    if (newLevel < 1) newLevel = 1;
+    if (newLevel > totalLevels) newLevel = totalLevels;
     
-    // Determinar nivel según porcentaje
-    if (percentage >= 100 && appState.correctAnswers >= 3) {
-        newLevel = 3; // Sabio Inca
-    } else if (percentage >= 60) {
-        newLevel = 2; // Aventurero
-    } else {
-        newLevel = 1; // Explorador
-    }
+    const previousLevel = appState.highestLevel;
+    appState.highestLevel = newLevel;
+    appState.currentLevel = newLevel;
     
-    // El nivel solo sube, nunca baja
-    if (newLevel > appState.highestLevel) {
-        appState.highestLevel = newLevel;
-        appState.currentLevel = newLevel;
-        
-        // Animación de subida de nivel
+    // Animación solo si sube
+    if (newLevel > previousLevel) {
         showLevelUpAnimation(newLevel);
     }
     
@@ -1259,6 +1281,7 @@ function updateLevelDisplay() {
     }
     if (elements.levelText) {
         elements.levelText.textContent = `Nivel ${appState.highestLevel}: ${level.name}`;
+        elements.levelText.title = level.desc;
     }
     if (elements.levelDisplay) {
         elements.levelDisplay.style.borderColor = level.color;
@@ -1278,7 +1301,10 @@ function showLevelUpAnimation(newLevel) {
     notification.innerHTML = `
         <div class="level-up-content">
             <span class="level-up-icon">${level.icon}</span>
-            <span class="level-up-text">¡Subiste a ${level.name}!</span>
+            <div class="level-up-texts">
+                <span class="level-up-text">¡Subiste a ${level.name}!</span>
+                <span class="level-up-desc">${level.desc}</span>
+            </div>
         </div>
     `;
     
@@ -1325,17 +1351,25 @@ function generateAdaptiveFeedback(isCorrect, baseFeedback) {
         if (appState.highestLevel === 1) {
             suffix = ` ${avatar.encouragement}`;
         } else if (appState.highestLevel === 2) {
-            suffix = ' ¡Sigue así, vas muy bien!';
+            suffix = ' ¡Buen avance, guerrero!';
+        } else if (appState.highestLevel === 3) {
+            suffix = ' ¡Tu esfuerzo te está llevando lejos!';
+        } else if (appState.highestLevel === 4) {
+            suffix = ' ¡Tu conocimiento ya domina un gran territorio!';
         } else {
-            suffix = ' ¡Eres todo un experto!';
+            suffix = ' ¡Has conquistado la historia del Perú!';
         }
     } else {
         if (appState.highestLevel === 1) {
             suffix = ' No te preocupes, cada error es una oportunidad de aprender.';
         } else if (appState.highestLevel === 2) {
             suffix = ' Un pequeño tropiezo, ¡pero tú puedes!';
+        } else if (appState.highestLevel === 3) {
+            suffix = ' Respira, revisa y sigue adelante.';
+        } else if (appState.highestLevel === 4) {
+            suffix = ' Hasta los grandes líderes aprenden de sus errores.';
         } else {
-            suffix = ' Incluso los sabios aprenden de sus errores.';
+            suffix = ' Incluso un general aprende en cada batalla.';
         }
     }
     
@@ -1398,6 +1432,9 @@ function updateExamModeUI() {
     }
     if (elements.levelDisplay) {
         elements.levelDisplay.classList.toggle('hidden', isTraditional);
+    }
+    if (elements.progressMotivation) {
+        elements.progressMotivation.classList.toggle('hidden', isTraditional);
     }
     if (elements.feedbackArea) {
         elements.feedbackArea.classList.toggle('hidden', isTraditional);

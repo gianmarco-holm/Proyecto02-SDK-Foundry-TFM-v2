@@ -1,0 +1,4 @@
+mode,epoca,mean_score,n_exams
+adaptativo,republicano,80.0,10
+adaptativo,virreinal,76.0,10
+tradicional,antiguo,50.0,20

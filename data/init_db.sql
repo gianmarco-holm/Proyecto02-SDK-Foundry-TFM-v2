@@ -5,6 +5,8 @@
 CREATE TABLE IF NOT EXISTS students (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE,
+    group_id TEXT,
+    group_order TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -68,7 +70,7 @@ CREATE INDEX IF NOT EXISTS idx_questions_tema ON questions(tema);
 CREATE INDEX IF NOT EXISTS idx_questions_epoca ON questions(epoca);
 
 -- ============================================================================
--- INSERTAR 60 PREGUNTAS CONTROLADAS POR EPOCA (20 POR EPOCA)
+-- INSERTAR 45 PREGUNTAS CONTROLADAS POR EPOCA (15 POR EPOCA)
 -- ============================================================================
 
 INSERT OR IGNORE INTO questions (epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, correcta, justificacion) VALUES
@@ -88,11 +90,6 @@ INSERT OR IGNORE INTO questions (epoca, tema, dificultad, pregunta, opcion_a, op
 ('antiguo', 'Culturas', 3, '¿Qué cultura hizo las Líneas de Nazca?', 'Nazca', 'Mochica', 'Inca', 'Wari', 'A', 'Las Líneas de Nazca fueron hechas por esa cultura.'),
 ('antiguo', 'Culturas', 3, '¿Qué cultura destacó por su cerámica?', 'Mochica', 'Chavín', 'Inca', 'Paracas', 'A', 'Los mochicas son conocidos por su cerámica.'),
 ('antiguo', 'Incas', 3, '¿Cómo se llama la agricultura en terrazas?', 'Andenes', 'Canales', 'Puentes', 'Ríos', 'A', 'Los andenes ayudaban a cultivar en los cerros.'),
-('antiguo', 'Incas', 2, '¿Qué animal andino se usaba para cargar?', 'Llama', 'Caballo', 'Vaca', 'Cerdo', 'A', 'La llama era un animal de carga.'),
-('antiguo', 'Incas', 2, '¿Qué animal da lana fina en los Andes?', 'Alpaca', 'Perro', 'Gato', 'Conejo', 'A', 'La alpaca da lana muy fina.'),
-('antiguo', 'Culturas', 4, '¿Qué cultura se desarrolló cerca del lago Titicaca?', 'Tiahuanaco', 'Nazca', 'Chimú', 'Inca', 'A', 'Tiahuanaco estuvo cerca del Titicaca.'),
-('antiguo', 'Culturas', 4, '¿Dónde se desarrolló la cultura Wari?', 'Ayacucho', 'Piura', 'Tacna', 'Iquitos', 'A', 'La cultura Wari se desarrolló en Ayacucho.'),
-('antiguo', 'Incas', 2, '¿Qué alimento era muy importante para los incas?', 'Papa', 'Trigo', 'Arroz', 'Maíz dulce', 'A', 'La papa fue base de su alimentación.'),
 
 -- PERU VIRREINAL (20)
 ('virreinal', 'Virreinato', 1, '¿Cuál fue la capital del Virreinato del Perú?', 'Lima', 'Cusco', 'Arequipa', 'Puno', 'A', 'Lima fue la capital del Virreinato.'),
@@ -110,11 +107,6 @@ INSERT OR IGNORE INTO questions (epoca, tema, dificultad, pregunta, opcion_a, op
 ('virreinal', 'Religion', 2, '¿Quiénes enseñaban la religión a los indígenas?', 'Misioneros', 'Soldados', 'Mercaderes', 'Ministros', 'A', 'Los misioneros enseñaban la religión.'),
 ('virreinal', 'Idioma', 1, '¿Qué idioma se impuso como principal?', 'Español', 'Quechua', 'Aymara', 'Guaraní', 'A', 'El español fue el idioma principal.'),
 ('virreinal', 'Economia', 2, '¿Cómo llegaban productos desde España?', 'Barcos', 'Trenes', 'Aviones', 'Bicicletas', 'A', 'Los barcos traían productos.'),
-('virreinal', 'Sociedad', 3, '¿Cómo se llamó a la población indígena?', 'Indígenas', 'Criollos', 'Virreyes', 'Conquistadores', 'A', 'Se les llamaba indígenas.'),
-('virreinal', 'Virreinato', 3, '¿Qué era el Virreinato del Perú?', 'Un territorio de España en América', 'Un país independiente', 'Un reino inca', 'Un municipio', 'A', 'Era una colonia española.'),
-('virreinal', 'Cultura', 3, '¿Dónde estaba el Palacio del Virrey?', 'Lima', 'Cusco', 'Trujillo', 'Piura', 'A', 'El Palacio del Virrey estaba en Lima.'),
-('virreinal', 'Religion', 2, '¿Qué fiesta religiosa era muy importante?', 'Semana Santa', 'Carnaval', 'Halloween', 'Navidad andina', 'A', 'Semana Santa fue una fiesta central.'),
-('virreinal', 'Economia', 2, '¿Qué trabajo era común en las minas?', 'Minería', 'Pesca', 'Textiles', 'Turismo', 'A', 'La minería fue clave en el Virreinato.'),
 
 -- PERU REPUBLICANO (20)
 ('republicano', 'Independencia', 1, '¿En qué fecha se celebra la independencia del Perú?', '28 de julio', '7 de junio', '9 de diciembre', '1 de mayo', 'A', 'Se celebra el 28 de julio.'),
@@ -131,9 +123,4 @@ INSERT OR IGNORE INTO questions (epoca, tema, dificultad, pregunta, opcion_a, op
 ('republicano', 'Economia', 3, '¿Qué recurso dio riqueza al Perú en el siglo XIX?', 'Guano', 'Petróleo', 'Oro', 'Café', 'A', 'El guano fue muy importante.'),
 ('republicano', 'Historia', 4, '¿Qué presidente abolió la esclavitud en el Perú?', 'Ramón Castilla', 'José de la Riva Agüero', 'José de San Martín', 'Miguel Grau', 'A', 'Ramón Castilla abolió la esclavitud.'),
 ('republicano', 'Fiestas', 1, '¿Cómo se llaman las fiestas de julio?', 'Fiestas Patrias', 'Carnavales', 'Fiesta del Sol', 'Semana Santa', 'A', 'En julio se celebran las Fiestas Patrias.'),
-('republicano', 'Republica', 3, '¿Qué institución hace las leyes en el Perú?', 'Congreso', 'Ayllu', 'Virreinato', 'Cabildo', 'A', 'El Congreso crea las leyes.'),
-('republicano', 'Republica', 3, '¿Qué significa democracia?', 'Que el pueblo elige', 'Que manda un rey', 'Que manda un virrey', 'Que manda un inca', 'A', 'En democracia el pueblo elige.'),
-('republicano', 'Geografia', 3, '¿Qué río atraviesa la ciudad de Lima?', 'Rímac', 'Amazonas', 'Mantaro', 'Titicaca', 'A', 'El río Rímac atraviesa Lima.'),
-('republicano', 'Simbolos', 2, '¿Qué símbolo patrio es una canción?', 'Himno Nacional', 'Bandera', 'Escudo', 'Flor', 'A', 'El himno es un símbolo patrio.'),
-('republicano', 'Geografia', 2, '¿Cómo se llama la ciudad conocida como la Ciudad Blanca?', 'Arequipa', 'Tacna', 'Piura', 'Puno', 'A', 'Arequipa es la Ciudad Blanca.'),
-('republicano', 'Historia', 2, '¿Qué héroe peruano es conocido como el Caballero de los Mares?', 'Miguel Grau', 'José Olaya', 'Francisco Bolognesi', 'Andrés A. Cáceres', 'A', 'Miguel Grau es el Caballero de los Mares.');
+('republicano', 'Republica', 3, '¿Qué institución hace las leyes en el Perú?', 'Congreso', 'Ayllu', 'Virreinato', 'Cabildo', 'A', 'El Congreso crea las leyes.');

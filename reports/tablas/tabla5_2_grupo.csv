@@ -1,0 +1,3 @@
+group_id,mean_score,std_score,min_score,max_score,n_exams
+A,59.0,21.656407827707714,10.0,90.0,20
+B,69.0,17.578395831246947,40.0,100.0,20

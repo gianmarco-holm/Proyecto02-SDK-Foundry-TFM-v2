@@ -114,6 +114,11 @@ def main() -> int:
             raise RuntimeError("La BD no contiene las tablas mínimas (exams, answers).")
 
         answers_cols = _get_table_columns(conn, "answers")
+        students_cols = (
+            _get_table_columns(conn, "students") if "students" in tables else []
+        )
+        has_group_id = "group_id" in students_cols
+        has_group_order = "group_order" in students_cols
         questions_cols = (
             _get_table_columns(conn, "questions") if "questions" in tables else []
         )
@@ -126,6 +131,15 @@ def main() -> int:
         has_ai_used = "ai_explanation_used" in answers_cols
         has_attempt = "attempt_number" in answers_cols
         has_difficulty = "difficulty_level" in answers_cols
+        has_question_id = "question_id" in answers_cols
+        has_answer_timestamp = "timestamp" in answers_cols
+
+        join_questions = ""
+        if "questions" in tables:
+            if has_question_id:
+                join_questions = "JOIN questions q ON q.id = a.question_id"
+            else:
+                join_questions = "JOIN questions q ON a.question_text = q.pregunta"
 
         results: Dict[str, pd.DataFrame] = {}
 
@@ -151,8 +165,55 @@ def main() -> int:
         """
         results["tabla2_notas"] = pd.read_sql_query(q_scores_by_mode, conn)
 
+        # === 5.2 Resultados académicos por grupo (si hay group_id) ===
+        if has_group_id:
+            q_scores_by_group_mode = f"""
+            SELECT s.group_id AS group_id,
+                   e.exam_mode AS mode,
+                   AVG(e.score) AS mean_score,
+                   {_std_sql('e.score')} AS std_score,
+                   MIN(e.score) AS min_score,
+                   MAX(e.score) AS max_score,
+                   COUNT(*) AS n_exams
+            FROM exams e
+            JOIN students s ON s.id = e.student_id
+            GROUP BY s.group_id, e.exam_mode
+            ORDER BY s.group_id, e.exam_mode;
+            """
+            results["tabla5_2_grupo_modo"] = pd.read_sql_query(
+                q_scores_by_group_mode, conn
+            )
+
+            q_scores_by_group = f"""
+            SELECT s.group_id AS group_id,
+                   AVG(e.score) AS mean_score,
+                   {_std_sql('e.score')} AS std_score,
+                   MIN(e.score) AS min_score,
+                   MAX(e.score) AS max_score,
+                   COUNT(*) AS n_exams
+            FROM exams e
+            JOIN students s ON s.id = e.student_id
+            GROUP BY s.group_id
+            ORDER BY s.group_id;
+            """
+            results["tabla5_2_grupo"] = pd.read_sql_query(q_scores_by_group, conn)
+
+            q_scores_by_student = """
+            SELECT s.group_id AS group_id,
+                   s.name AS student_name,
+                   e.exam_mode AS mode,
+                   e.score,
+                   e.correct_answers,
+                   e.total_questions,
+                   e.exam_date
+            FROM exams e
+            JOIN students s ON s.id = e.student_id
+            ORDER BY s.group_id, s.name, e.exam_date;
+            """
+            results["tabla5_2_alumnos"] = pd.read_sql_query(q_scores_by_student, conn)
+
         # Tabla 2b: nota media y desviación por modo y por tema (por respuesta)
-        if topic_col and "questions" in tables:
+        if topic_col and "questions" in tables and join_questions:
             q_scores_by_topic = f"""
             SELECT e.exam_mode AS mode,
                    q.{topic_col} AS topic,
@@ -161,11 +222,14 @@ def main() -> int:
                    COUNT(*) AS n_answers
             FROM answers a
             JOIN exams e ON e.id = a.exam_id
-            JOIN questions q ON q.id = a.question_id
+            {join_questions}
             GROUP BY e.exam_mode, q.{topic_col}
             ORDER BY e.exam_mode, q.{topic_col};
             """
             results["tabla2_notas_tema"] = pd.read_sql_query(q_scores_by_topic, conn)
+            results["tabla2_acierto_tema"] = results["tabla2_notas_tema"].rename(
+                columns={"mean_score": "accuracy_pct", "std_score": "std_accuracy"}
+            )
 
         # Tabla 3: intentos medios por respuesta (por modo) + % IA usada
         if has_attempt:
@@ -204,6 +268,65 @@ def main() -> int:
                 ai_used_df, on="mode", how="outer"
             )
 
+        # === 5.3 Proceso de evaluación por grupo ===
+        if has_group_id:
+            if has_attempt:
+                q_attempts_group = """
+                SELECT s.group_id AS group_id,
+                       e.exam_mode AS mode,
+                       AVG(a.attempt_number) AS mean_attempts,
+                       COUNT(*) AS n_answers
+                FROM answers a
+                JOIN exams e ON e.id = a.exam_id
+                JOIN students s ON s.id = e.student_id
+                GROUP BY s.group_id, e.exam_mode
+                ORDER BY s.group_id, e.exam_mode;
+                """
+                results["tabla5_3_intentos"] = pd.read_sql_query(
+                    q_attempts_group, conn
+                )
+
+            if has_difficulty:
+                q_difficulty_group = """
+                SELECT s.group_id AS group_id,
+                       e.exam_mode AS mode,
+                       AVG(a.difficulty_level) AS mean_difficulty,
+                       COUNT(*) AS n_answers
+                FROM answers a
+                JOIN exams e ON e.id = a.exam_id
+                JOIN students s ON s.id = e.student_id
+                WHERE a.difficulty_level IS NOT NULL
+                GROUP BY s.group_id, e.exam_mode
+                ORDER BY s.group_id, e.exam_mode;
+                """
+                results["tabla5_3_dificultad"] = pd.read_sql_query(
+                    q_difficulty_group, conn
+                )
+
+            if has_answer_timestamp:
+                q_duration_exam = """
+                SELECT a.exam_id,
+                       s.group_id AS group_id,
+                       e.exam_mode AS mode,
+                       (strftime('%s', MAX(a.timestamp)) - strftime('%s', MIN(a.timestamp))) AS duration_sec
+                FROM answers a
+                JOIN exams e ON e.id = a.exam_id
+                JOIN students s ON s.id = e.student_id
+                GROUP BY a.exam_id, s.group_id, e.exam_mode
+                HAVING COUNT(*) > 1
+                ORDER BY a.exam_id;
+                """
+                durations = pd.read_sql_query(q_duration_exam, conn)
+                results["tabla5_3_duracion_examen"] = durations
+                if not durations.empty:
+                    results["tabla5_3_duracion_resumen"] = durations.groupby(
+                        ["group_id", "mode"], as_index=False
+                    ).agg(
+                        mean_duration_sec=("duration_sec", "mean"),
+                        std_duration_sec=("duration_sec", "std"),
+                        n_exams=("exam_id", "count"),
+                    ).fillna(0)
+
         # Tabla tokens: media y total de tokens_used por modo + total
         if "ai_feedback" in tables:
             q_tokens_by_mode = """
@@ -233,6 +356,40 @@ def main() -> int:
                 ]
             )
             results["tabla_tokens"] = pd.concat([tokens_df, totals], ignore_index=True)
+
+        # === 5.4 Uso de IA (solo adaptativo) ===
+        if has_group_id and has_ai_used:
+            q_ai_usage_group = """
+            SELECT s.group_id AS group_id,
+                   COUNT(DISTINCT e.id) AS n_exams,
+                   SUM(a.ai_explanation_used) AS ai_interventions,
+                   AVG(a.ai_explanation_used) AS ai_per_answer,
+                   AVG(CASE WHEN a.ai_explanation_used = 1 THEN a.attempt_number ELSE NULL END)
+                       AS mean_attempt_when_ai
+            FROM answers a
+            JOIN exams e ON e.id = a.exam_id
+            JOIN students s ON s.id = e.student_id
+            WHERE e.exam_mode = 'adaptativo'
+            GROUP BY s.group_id
+            ORDER BY s.group_id;
+            """
+            results["tabla5_4_ia_grupo"] = pd.read_sql_query(q_ai_usage_group, conn)
+
+            q_ai_by_attempt = """
+            SELECT s.group_id AS group_id,
+                   a.attempt_number AS attempt_number,
+                   COUNT(*) AS ai_count
+            FROM answers a
+            JOIN exams e ON e.id = a.exam_id
+            JOIN students s ON s.id = e.student_id
+            WHERE e.exam_mode = 'adaptativo'
+              AND a.ai_explanation_used = 1
+            GROUP BY s.group_id, a.attempt_number
+            ORDER BY s.group_id, a.attempt_number;
+            """
+            results["tabla5_4_ia_momento"] = pd.read_sql_query(
+                q_ai_by_attempt, conn
+            )
 
         # Dificultad: promedio por examen y resumen por modo
         if has_difficulty:
@@ -300,6 +457,98 @@ def main() -> int:
                     ].fillna(0)
                     results["tabla_dificultad_delta_resumen"] = delta_summary
 
+        # Métricas por época y tema (JOIN por texto si no hay question_id)
+        if "questions" in tables and join_questions:
+            if not has_question_id:
+                q_no_match = """
+                SELECT
+                    SUM(CASE WHEN q.id IS NULL THEN 1 ELSE 0 END) AS no_match_count,
+                    COUNT(*) AS total_answers
+                FROM answers a
+                LEFT JOIN questions q ON a.question_text = q.pregunta;
+                """
+                results["tabla_nomatch_preguntas"] = pd.read_sql_query(q_no_match, conn)
+
+            # Epoca por examen (inferida por mayoría de respuestas)
+            q_exam_epoca_cte = f"""
+            WITH exam_epoca AS (
+                SELECT a.exam_id,
+                       e.exam_mode,
+                       q.epoca,
+                       COUNT(*) AS cnt,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY a.exam_id
+                           ORDER BY COUNT(*) DESC
+                       ) AS rn
+                FROM answers a
+                JOIN exams e ON e.id = a.exam_id
+                {join_questions}
+                GROUP BY a.exam_id, e.exam_mode, q.epoca
+            )
+            """
+
+            # Tabla 1: promedio de nota por modo y epoca
+            q_score_by_mode_epoca = f"""
+            {q_exam_epoca_cte}
+            SELECT ee.exam_mode AS mode,
+                   ee.epoca AS epoca,
+                   AVG(e.score) AS mean_score,
+                   COUNT(*) AS n_exams
+            FROM exams e
+            JOIN exam_epoca ee ON ee.exam_id = e.id
+            WHERE ee.rn = 1
+            GROUP BY ee.exam_mode, ee.epoca
+            ORDER BY ee.exam_mode, ee.epoca;
+            """
+            results["tabla_epoca_nota"] = pd.read_sql_query(
+                q_score_by_mode_epoca, conn
+            )
+
+            # Tabla 2: tasa de acierto por modo y epoca
+            q_accuracy_by_mode_epoca = f"""
+            SELECT e.exam_mode AS mode,
+                   q.epoca AS epoca,
+                   AVG(a.is_correct) * 100.0 AS accuracy_pct,
+                   COUNT(*) AS n_answers
+            FROM answers a
+            JOIN exams e ON e.id = a.exam_id
+            {join_questions}
+            GROUP BY e.exam_mode, q.epoca
+            ORDER BY e.exam_mode, q.epoca;
+            """
+            results["tabla_epoca_acierto"] = pd.read_sql_query(
+                q_accuracy_by_mode_epoca, conn
+            )
+
+            # Tabla 3: intentos promedio por epoca (proxy si no hay attempt_number)
+            if has_attempt:
+                q_attempts_by_epoca = f"""
+                SELECT q.epoca AS epoca,
+                       AVG(a.attempt_number) AS mean_attempts,
+                       COUNT(*) AS n_answers
+                FROM answers a
+                {join_questions}
+                GROUP BY q.epoca
+                ORDER BY q.epoca;
+                """
+                results["tabla_epoca_intentos"] = pd.read_sql_query(
+                    q_attempts_by_epoca, conn
+                )
+            else:
+                q_proxy_attempts = f"""
+                SELECT q.epoca AS epoca,
+                       AVG(CASE WHEN a.is_correct = 1 THEN 1 ELSE 2 END)
+                           AS mean_attempts_proxy,
+                       COUNT(*) AS n_answers
+                FROM answers a
+                {join_questions}
+                GROUP BY q.epoca
+                ORDER BY q.epoca;
+                """
+                results["tabla_epoca_intentos_proxy"] = pd.read_sql_query(
+                    q_proxy_attempts, conn
+                )
+
         # Exportar CSV y Excel
         excel_path = reports_root / "resultados_tfm.xlsx"
         with pd.ExcelWriter(excel_path, engine="openpyxl") as writer:
@@ -318,6 +567,15 @@ def main() -> int:
                 "Nota media",
                 figs_dir / "nota_media_por_modo.png",
             )
+        if "tabla5_2_grupo" in results:
+            _plot_bar(
+                results["tabla5_2_grupo"],
+                "group_id",
+                "mean_score",
+                "Nota media por grupo",
+                "Nota media",
+                figs_dir / "nota_media_por_grupo.png",
+            )
         if (
             "tabla3_proceso" in results
             and "mean_attempts" in results["tabla3_proceso"].columns
@@ -330,6 +588,15 @@ def main() -> int:
                 "Intentos medios",
                 figs_dir / "intentos_medios_por_modo.png",
             )
+        if "tabla5_3_intentos" in results:
+            _plot_bar(
+                results["tabla5_3_intentos"],
+                "group_id",
+                "mean_attempts",
+                "Intentos medios por grupo",
+                "Intentos medios",
+                figs_dir / "intentos_medios_por_grupo.png",
+            )
         if (
             "tabla3_proceso" in results
             and "pct_ai_used" in results["tabla3_proceso"].columns
@@ -341,6 +608,15 @@ def main() -> int:
                 "% IA usada por modo",
                 "% IA usada",
                 figs_dir / "porcentaje_ia_usada_por_modo.png",
+            )
+        if "tabla5_4_ia_grupo" in results:
+            _plot_bar(
+                results["tabla5_4_ia_grupo"],
+                "group_id",
+                "ai_interventions",
+                "Intervenciones IA por grupo (adaptativo)",
+                "Intervenciones IA",
+                figs_dir / "ia_intervenciones_por_grupo.png",
             )
         if "tabla_tokens" in results:
             tokens_plot_df = results["tabla_tokens"].query("mode != 'total'").copy()

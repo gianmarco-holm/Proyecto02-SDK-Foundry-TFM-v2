@@ -1,0 +1,5 @@
+group_id,mode,mean_score,std_score,min_score,max_score,n_exams
+A,adaptativo,76.0,8.0,60.0,90.0,10
+A,tradicional,42.0,17.204650534085253,10.0,70.0,10
+B,adaptativo,80.0,16.73320053068151,50.0,100.0,10
+B,tradicional,58.0,9.797958971132712,40.0,70.0,10

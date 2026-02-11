@@ -1,0 +1,5 @@
+group_id,mode,mean_duration_sec,std_duration_sec,n_exams
+A,adaptativo,130.0,209.45643938537674,10
+A,tradicional,27.9,8.143845665422587,10
+B,adaptativo,53.4,12.606876430477667,10
+B,tradicional,22.1,4.863697724525607,10

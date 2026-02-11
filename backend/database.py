@@ -40,6 +40,8 @@ class Database:
             CREATE TABLE IF NOT EXISTS students (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL UNIQUE,
+                group_id TEXT,
+                group_order TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """
@@ -137,6 +139,14 @@ class Database:
         """
         )
 
+        # Migraciones suaves: columnas nuevas
+        cursor.execute("PRAGMA table_info(students)")
+        student_cols = [row[1] for row in cursor.fetchall()]
+        if "group_id" not in student_cols:
+            cursor.execute("ALTER TABLE students ADD COLUMN group_id TEXT")
+        if "group_order" not in student_cols:
+            cursor.execute("ALTER TABLE students ADD COLUMN group_order TEXT")
+
         # Migracion suave: agregar columna epoca si no existe
         cursor.execute("PRAGMA table_info(questions)")
         columns = [row[1] for row in cursor.fetchall()]
@@ -204,10 +214,98 @@ class Database:
             # Si falla la siembra, continuar igualmente (tabla creada)
             pass
 
+        # Asegurar un mínimo de 15 preguntas por época (primaria)
+        try:
+            desired_per_epoca = 15
+            seed_pool = {
+                "antiguo": [
+                    ("antiguo", "Incas", 2, "¿Cuál fue la capital del Imperio Inca?", "Cusco", "Lima", "Arequipa", "Trujillo", "A", "Cusco fue la capital del Imperio Inca."),
+                    ("antiguo", "Incas", 1, "¿Qué idioma hablaban principalmente los incas?", "Quechua", "Aymara", "Guaraní", "Mapudungun", "A", "El quechua fue la lengua principal."),
+                    ("antiguo", "Incas", 2, "¿Cómo se llamó el imperio de los incas?", "Tahuantinsuyo", "Virreinato", "República", "Colonia", "A", "El imperio inca se llamó Tahuantinsuyo."),
+                    ("antiguo", "Incas", 2, "¿Qué sistema de nudos usaban para contar?", "Quipus", "Mapas", "Libros", "Cartas", "A", "Los quipus servían para registrar números."),
+                    ("antiguo", "Incas", 2, "¿Cómo se llamaba la red de caminos inca?", "Qhapaq Ñan", "Camino Real", "Ruta del Sol", "Ruta Inca", "A", "El Qhapaq Ñan conectaba el imperio."),
+                    ("antiguo", "Incas", 2, "¿Qué famosa ciudadela inca está en Cusco?", "Machu Picchu", "Chan Chan", "Caral", "Nazca", "A", "Machu Picchu es una ciudadela inca."),
+                    ("antiguo", "Incas", 1, "¿Cómo se llamaba el dios del sol inca?", "Inti", "Pachamama", "Viracocha", "Illapa", "A", "Inti era el dios del sol."),
+                    ("antiguo", "Incas", 3, "¿Quién era el gobernante del imperio?", "Sapa Inca", "Virrey", "Presidente", "Alcalde", "A", "El Sapa Inca era el gobernante."),
+                    ("antiguo", "Incas", 3, "¿Cómo se llamaba el grupo familiar en los Andes?", "Ayllu", "Cabildo", "Virreinato", "República", "A", "El ayllu era la unidad familiar."),
+                    ("antiguo", "Incas", 3, "¿Cómo se llamaban los mensajeros incas?", "Chasquis", "Virreyes", "Capitanes", "Cronistas", "A", "Los chasquis llevaban mensajes."),
+                    ("antiguo", "Culturas", 4, "¿Cuál es una de las ciudades más antiguas de América en Perú?", "Caral", "Cusco", "Lima", "Piura", "A", "Caral es una de las ciudades más antiguas."),
+                    ("antiguo", "Culturas", 4, "¿Qué cultura es famosa por sus cabezas clavas?", "Chavín", "Nazca", "Mochica", "Wari", "A", "Chavín dejó esculturas de cabezas clavas."),
+                    ("antiguo", "Culturas", 3, "¿Qué cultura hizo las Líneas de Nazca?", "Nazca", "Mochica", "Inca", "Wari", "A", "Las Líneas de Nazca fueron hechas por esa cultura."),
+                    ("antiguo", "Culturas", 3, "¿Qué cultura destacó por su cerámica?", "Mochica", "Chavín", "Inca", "Paracas", "A", "Los mochicas son conocidos por su cerámica."),
+                    ("antiguo", "Incas", 3, "¿Cómo se llama la agricultura en terrazas?", "Andenes", "Canales", "Puentes", "Ríos", "A", "Los andenes ayudaban a cultivar en los cerros."),
+                ],
+                "virreinal": [
+                    ("virreinal", "Virreinato", 1, "¿Cuál fue la capital del Virreinato del Perú?", "Lima", "Cusco", "Arequipa", "Puno", "A", "Lima fue la capital del Virreinato."),
+                    ("virreinal", "Virreinato", 2, "¿Cómo se llamaba el representante del rey?", "Virrey", "Presidente", "Sapa Inca", "Alcalde", "A", "El virrey gobernaba en nombre del rey."),
+                    ("virreinal", "Virreinato", 3, "¿Qué era la Real Audiencia?", "Un tribunal", "Un mercado", "Un ejército", "Un puerto", "A", "La Audiencia era un tribunal de justicia."),
+                    ("virreinal", "Virreinato", 3, "¿Cómo se llamaba el gobierno local en la ciudad?", "Cabildo", "Ayllu", "Congreso", "Ministerio", "A", "El cabildo era el gobierno municipal."),
+                    ("virreinal", "Economia", 3, "¿Cómo se llamó el sistema de trabajo obligatorio indígena?", "Mita", "Voto", "Mitin", "Ruta", "A", "La mita fue trabajo obligatorio."),
+                    ("virreinal", "Economia", 2, "¿Qué metal se extraía mucho en la colonia?", "Plata", "Oro", "Cobre", "Hierro", "A", "La plata fue muy importante."),
+                    ("virreinal", "Religion", 1, "¿Qué religión se difundió en el Virreinato?", "Católica", "Budista", "Hindú", "Musulmana", "A", "La religión católica fue la principal."),
+                    ("virreinal", "Sociedad", 2, "¿Cómo se llamaban los hijos de españoles nacidos en América?", "Criollos", "Incas", "Virreyes", "Ayllus", "A", "Los criollos eran españoles nacidos en América."),
+                    ("virreinal", "Sociedad", 2, "¿Cómo se llamaba la mezcla de culturas?", "Mestizaje", "Reinado", "Virreinato", "Ayllu", "A", "La mezcla se llama mestizaje."),
+                    ("virreinal", "Economia", 2, "¿Cuál fue el puerto principal del Virreinato?", "Callao", "Paita", "Mollendo", "Ilo", "A", "El Callao fue el puerto principal."),
+                    ("virreinal", "Cultura", 4, "¿Cuál fue la primera universidad de América?", "San Marcos", "San Antonio", "San Pedro", "San Juan", "A", "San Marcos es la universidad más antigua."),
+                    ("virreinal", "Economia", 3, "¿Qué producto se cultivaba en las haciendas?", "Caña de azúcar", "Trigo", "Soja", "Café", "A", "La caña de azúcar fue importante."),
+                    ("virreinal", "Religion", 2, "¿Quiénes enseñaban la religión a los indígenas?", "Misioneros", "Soldados", "Mercaderes", "Ministros", "A", "Los misioneros enseñaban la religión."),
+                    ("virreinal", "Idioma", 1, "¿Qué idioma se impuso como principal?", "Español", "Quechua", "Aymara", "Guaraní", "A", "El español fue el idioma principal."),
+                    ("virreinal", "Economia", 2, "¿Cómo llegaban productos desde España?", "Barcos", "Trenes", "Aviones", "Bicicletas", "A", "Los barcos traían productos."),
+                ],
+                "republicano": [
+                    ("republicano", "Independencia", 1, "¿En qué fecha se celebra la independencia del Perú?", "28 de julio", "7 de junio", "9 de diciembre", "1 de mayo", "A", "Se celebra el 28 de julio."),
+                    ("republicano", "Independencia", 2, "¿Quién proclamó la independencia en Lima?", "José de San Martín", "Simón Bolívar", "Miguel Grau", "Ramón Castilla", "A", "San Martín proclamó la independencia."),
+                    ("republicano", "Independencia", 2, "¿Qué batalla selló la independencia del Perú?", "Ayacucho", "Junín", "Arica", "Miraflores", "A", "Ayacucho selló la independencia."),
+                    ("republicano", "Independencia", 3, "¿Qué libertador ayudó a terminar la independencia?", "Simón Bolívar", "Francisco Pizarro", "Atahualpa", "Virrey Abascal", "A", "Bolívar apoyó la independencia."),
+                    ("republicano", "Simbolos", 1, "¿De qué colores es la bandera del Perú?", "Rojo y blanco", "Azul y blanco", "Verde y blanco", "Amarillo y rojo", "A", "La bandera es roja y blanca."),
+                    ("republicano", "Simbolos", 2, "¿Cómo se llama la canción patria del Perú?", "Himno Nacional", "Marcha real", "Canción del inca", "Himno del sol", "A", "La canción patria es el Himno Nacional."),
+                    ("republicano", "Historia", 3, "¿Quién fue Miguel Grau?", "Un héroe naval", "Un virrey", "Un inca", "Un rey", "A", "Miguel Grau es héroe naval del Perú."),
+                    ("republicano", "Historia", 3, "¿Con qué país fue la Guerra del Pacífico?", "Chile", "Brasil", "Ecuador", "Argentina", "A", "La Guerra del Pacífico fue contra Chile."),
+                    ("republicano", "Republica", 2, "¿Qué es una república?", "Un país con autoridades elegidas", "Un reino con rey", "Un imperio inca", "Un virreinato", "A", "En una república se eligen autoridades."),
+                    ("republicano", "Geografia", 1, "¿Cuál es la capital del Perú?", "Lima", "Cusco", "Arequipa", "Piura", "A", "La capital del Perú es Lima."),
+                    ("republicano", "Simbolos", 3, "¿Qué animal aparece en el escudo del Perú?", "Vicuña", "Llama", "Cóndor", "Jaguar", "A", "La vicuña aparece en el escudo."),
+                    ("republicano", "Economia", 3, "¿Qué recurso dio riqueza al Perú en el siglo XIX?", "Guano", "Petróleo", "Oro", "Café", "A", "El guano fue muy importante."),
+                    ("republicano", "Historia", 4, "¿Qué presidente abolió la esclavitud en el Perú?", "Ramón Castilla", "José de la Riva Agüero", "José de San Martín", "Miguel Grau", "A", "Ramón Castilla abolió la esclavitud."),
+                    ("republicano", "Fiestas", 1, "¿Cómo se llaman las fiestas de julio?", "Fiestas Patrias", "Carnavales", "Fiesta del Sol", "Semana Santa", "A", "En julio se celebran las Fiestas Patrias."),
+                    ("republicano", "Republica", 3, "¿Qué institución hace las leyes en el Perú?", "Congreso", "Ayllu", "Virreinato", "Cabildo", "A", "El Congreso crea las leyes."),
+                ],
+            }
+
+            cursor.execute("SELECT epoca, pregunta FROM questions")
+            existing = {(row[0], row[1]) for row in cursor.fetchall()}
+
+            cursor.execute(
+                "SELECT epoca, COUNT(*) FROM questions GROUP BY epoca"
+            )
+            counts = {row[0]: row[1] for row in cursor.fetchall()}
+
+            for epoca, pool in seed_pool.items():
+                current = counts.get(epoca, 0)
+                if current >= desired_per_epoca:
+                    continue
+                for q in pool:
+                    if (q[0], q[3]) in existing:
+                        continue
+                    cursor.execute(
+                        """
+                        INSERT INTO questions (epoca, tema, dificultad, pregunta, opcion_a, opcion_b, opcion_c, opcion_d, correcta, justificacion)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        q,
+                    )
+                    existing.add((q[0], q[3]))
+                    current += 1
+                    if current >= desired_per_epoca:
+                        break
+        except Exception:
+            pass
+
         conn.commit()
         conn.close()
 
-    def create_student(self, name: str) -> int:
+    def create_student(
+        self, name: str, group_id: Optional[str] = None, group_order: Optional[str] = None
+    ) -> int:
         """Crea un nuevo estudiante o retorna el ID si ya existe.
         
         IMPORTANTE: Permite que estudiantes den múltiples exámenes.
@@ -223,15 +321,30 @@ class Database:
         cursor = conn.cursor()
 
         # Primero verificar si ya existe
-        cursor.execute("SELECT id FROM students WHERE name = ?", (name,))
+        cursor.execute("SELECT id, group_id, group_order FROM students WHERE name = ?", (name,))
         result = cursor.fetchone()
         
         if result:
+            # Si existe y se proporcionan datos de grupo, actualizar
+            if group_id or group_order:
+                cursor.execute(
+                    """
+                    UPDATE students
+                    SET group_id = COALESCE(?, group_id),
+                        group_order = COALESCE(?, group_order)
+                    WHERE id = ?
+                    """,
+                    (group_id, group_order, result[0]),
+                )
+                conn.commit()
             conn.close()
             return result[0]  # Retornar ID existente
         
         try:
-            cursor.execute("INSERT INTO students (name) VALUES (?)", (name,))
+            cursor.execute(
+                "INSERT INTO students (name, group_id, group_order) VALUES (?, ?, ?)",
+                (name, group_id, group_order),
+            )
             conn.commit()
             student_id = cursor.lastrowid
             conn.close()
@@ -306,6 +419,54 @@ class Database:
         exam_id = cursor.lastrowid
         conn.close()
         return exam_id
+
+    def update_exam(
+        self,
+        exam_id: int,
+        total_questions: int,
+        correct_answers: int,
+        score: float,
+        responses: list,
+        exam_mode: Optional[str] = None,
+    ) -> None:
+        """Actualiza un examen existente con resultados finales."""
+        conn = self.get_connection()
+        cursor = conn.cursor()
+
+        if exam_mode:
+            cursor.execute(
+                """
+                UPDATE exams
+                SET exam_mode = ?, total_questions = ?, correct_answers = ?, score = ?, responses = ?
+                WHERE id = ?
+                """,
+                (
+                    exam_mode,
+                    total_questions,
+                    correct_answers,
+                    score,
+                    json.dumps(responses),
+                    exam_id,
+                ),
+            )
+        else:
+            cursor.execute(
+                """
+                UPDATE exams
+                SET total_questions = ?, correct_answers = ?, score = ?, responses = ?
+                WHERE id = ?
+                """,
+                (
+                    total_questions,
+                    correct_answers,
+                    score,
+                    json.dumps(responses),
+                    exam_id,
+                ),
+            )
+
+        conn.commit()
+        conn.close()
 
     def add_answer(
         self,
@@ -637,7 +798,7 @@ class Database:
         return None
 
     def get_questions_by_difficulty(
-        self, dificultad: int, limit: int = 5, epoca: str = None
+        self, dificultad: int, limit: Optional[int] = None, epoca: str = None
     ) -> List[Dict]:
         """Obtiene preguntas por nivel de dificultad (RAG LIGHT).
 
@@ -656,6 +817,14 @@ class Database:
 
         # Asegurar que dificultad está en rango válido
         dificultad = max(1, min(10, dificultad))
+
+        if limit is None:
+            try:
+                from .exam_config import get_total_questions
+            except ImportError:
+                from exam_config import get_total_questions
+
+            limit = get_total_questions()
 
         if epoca:
             cursor.execute(
